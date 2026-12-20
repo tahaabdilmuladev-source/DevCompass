@@ -8,6 +8,7 @@ import CalibrationModal from '../components/CalibrationModal';
 import AiMatches from '../components/AiMatches';
 import { getDevCompassRankings, getUniversities, getAiRecommendations, getLandingStats, isAuthenticated, updatePreferences } from '../services/api';
 import { applyPreferences, loadPreferences, topMatch } from '../utils/matching';
+import { fmtNum } from '../utils/format';
 import ThemeToggle from '../components/ThemeToggle';
 import { mountArrivalGlobe } from '../globe/arrivalGlobe';
 
@@ -44,7 +45,7 @@ export default function Landing() {
   // Arrival globe / preview state
   const [sliderVal, setSliderVal] = useState(60);
   const [selectedCountry, setSelectedCountry] = useState(null);
-  const [liveStatus, setLiveStatus] = useState({ live: false, records: 44647, savedTargets: 128, countryCount: 81 });
+  const [liveStatus, setLiveStatus] = useState({ live: false, records: 0, savedTargets: 0, countryCount: 0 });
   const [landingCountries, setLandingCountries] = useState(SAMPLE_COUNTRIES);
   const [arrivalOverlay, setArrivalOverlay] = useState(false);
   const [copiedApi, setCopiedApi] = useState(false);
@@ -496,7 +497,7 @@ export default function Landing() {
         </section>
 
         <section className="stats-strip dc-ejectable" id="methodology">
-          <div><strong>44,647</strong><span>Verified developer records</span></div>
+          <div><strong>{liveStatus.records > 0 ? fmtNum(liveStatus.records) : '—'}</strong><span>Verified developer records</span></div>
           <div><strong>{rankings.length || '—'}</strong><span>Countries tracked · all interactive</span></div>
           <div><strong>$3k–$250k</strong><span>Outlier-normalized salary bounds</span></div>
           <div><strong>0–100</strong><span>Real purchasing power index</span></div>

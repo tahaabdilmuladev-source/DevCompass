@@ -87,6 +87,11 @@ const writeCache = (slot, value) => {
 
 const isNum = (n) => n !== null && n !== '' && Number.isFinite(Number(n));
 
+// ---- data provenance: 'live' | 'sample' | 'unknown' per feed ----
+// Lets the UI badge sample/offline data instead of passing it off as live.
+const dataSource = { rankings: 'unknown', universities: 'unknown' };
+export const getDataSource = () => ({ ...dataSource });
+
 // GET /api/landing — aggregate feed for the landing ambient layer.
 // The countries table has no coordinates, so lat/lng are merged from the
 // bundled geo dataset by name/abbreviation. Throws on malformed payloads so
@@ -124,7 +129,10 @@ export const getLandingStats = async () => {
 
 export const getDevCompassRankings = async () => {
     const cached = readCache('rankings');
-    if (cached) return cached;
+    if (cached) {
+        dataSource.rankings = 'live'; // cache is only written on API success
+        return cached;
+    }
     try {
         const response = await API.get('/rankings');
         const data = response.data.data; // Returns the ranked array of countries
@@ -134,24 +142,34 @@ export const getDevCompassRankings = async () => {
         const extras = MOCK_COUNTRIES.filter((c) => !covered.has(c.name) && !covered.has(c.abbreviation));
         const result = [...(data || []), ...extras];
         writeCache('rankings', result);
+        dataSource.rankings = 'live';
         return result;
     } catch (error) {
         console.error("Error fetching DevCompass rankings:", error);
+        dataSource.rankings = 'sample';
         return MOCK_COUNTRIES;
     }
 };
 
 export const getUniversities = async () => {
     const cached = readCache('universities');
-    if (cached) return cached;
+    if (cached) {
+        dataSource.universities = 'live';
+        return cached;
+    }
     try {
         const response = await API.get('/universities');
         const data = response.data.data || response.data;
-        const result = Array.isArray(data) && data.length ? data : MOCK_UNIVERSITIES;
-        writeCache('universities', result);
-        return result;
+        if (Array.isArray(data) && data.length) {
+            writeCache('universities', data);
+            dataSource.universities = 'live';
+            return data;
+        }
+        dataSource.universities = 'sample';
+        return MOCK_UNIVERSITIES;
     } catch {
         // No dedicated universities endpoint yet — fall back to mock data
+        dataSource.universities = 'sample';
         return MOCK_UNIVERSITIES;
     }
 };

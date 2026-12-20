@@ -8,16 +8,41 @@ use App\Models\Developer;
 use App\Models\SavedTarget;
 use App\Models\University;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class DevCompassController extends Controller
 {
+    /**
+     * /api/rankings payload cache. The endpoint aggregates developers,
+     * cost_of_living and education_costs across every country — expensive
+     * enough to warrant a short TTL. The response JSON is identical cached
+     * or fresh.
+     *
+     * Invalidation: entries expire after 10 minutes. To force-refresh after
+     * reseeding or admin data edits, run `php artisan cache:clear` (or bump
+     * the key version below if the payload shape ever changes).
+     */
+    private const RANKINGS_CACHE_KEY = 'devcompass.rankings.v1';
+    private const RANKINGS_CACHE_TTL_MINUTES = 10;
+
     public function getRankings(): JsonResponse
+    {
+        $payload = Cache::remember(self::RANKINGS_CACHE_KEY, now()->addMinutes(self::RANKINGS_CACHE_TTL_MINUTES), function () {
+            return $this->computeRankings();
+        });
+
+        return response()->json($payload);
+    }
+
+    private function computeRankings(): array
     {
         $countries = Country::with(['costOfLiving', 'educationCost'])
             ->withCount('developers')
             ->withAvg('developers as avg_salary', 'converted_comp_yearly')
-            ->having('developers_count', '>=', 30) // Statistical validity filter
+            // Statistical validity filter applied in PHP — HAVING on the
+            // withCount alias is MySQL-only and breaks sqlite (test suite).
             ->get()
+            ->filter(fn ($country) => $country->developers_count >= 30)
             ->map(function ($country) {
                 $col = $country->costOfLiving->cost_of_living_index ?? null;
                 $salary = $country->avg_salary ?? 0;
@@ -49,11 +74,11 @@ class DevCompassController extends Controller
             return $c;
         })->sortByDesc('dev_purchasing_power_score')->values();
 
-        return response()->json([
+        return [
             'status' => 'success',
             'total_countries' => $ranked->count(),
-            'data' => $ranked
-        ]);
+            'data' => $ranked,
+        ];
     }
 
     /**

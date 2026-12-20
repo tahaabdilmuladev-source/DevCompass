@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { getDevCompassRankings, getUniversities, getMe, getTargets, deleteTarget, isAuthenticated, logout, updatePreferences, analyzeWithAI, getAiRecommendations } from '../services/api';
+import { getDevCompassRankings, getUniversities, getMe, getTargets, deleteTarget, isAuthenticated, logout, updatePreferences, analyzeWithAI, getAiRecommendations, getLandingStats, getDataSource } from '../services/api';
 import { loadPreferences } from '../utils/matching';
 import { fmtNum, fmtUSD } from '../utils/format';
 import AiAnalysis from '../components/AiAnalysis';
@@ -26,12 +26,16 @@ export default function Dashboard() {
   const [aiPanel, setAiPanel] = useState(null); // { title, loading, result }
   const [aiMatches, setAiMatches] = useState(null); // { loading, result }
   const [calOpen, setCalOpen] = useState(false);
+  const [dataSource, setDataSource] = useState({ rankings: 'unknown', universities: 'unknown' });
+  const [recordCount, setRecordCount] = useState(0);
   const globeComp = useRef(null);
   const matchroomRef = useRef(null);
   const aiPanelRef = useRef(null);
   const navigate = useNavigate();
 
   const isStudent = persona === 'student';
+  // Honest-data badge: visible whenever either feed fell back to the bundled sample set.
+  const sampleMode = dataSource.rankings === 'sample' || dataSource.universities === 'sample';
 
   const runAiMatch = () => {
     setAiMatches({ loading: true, result: null });
@@ -89,11 +93,22 @@ export default function Dashboard() {
     getDevCompassRankings()
       .then(data => {
         setRankings(data);
+        setDataSource(getDataSource());
         setLoading(false);
       })
       .catch(() => setLoading(false));
 
-    getUniversities().then(setUniversities).catch(() => setUniversities([]));
+    getUniversities()
+      .then((u) => {
+        setUniversities(u);
+        setDataSource(getDataSource());
+      })
+      .catch(() => setUniversities([]));
+
+    // Live record total for the developer stat card — '—' until /api/landing answers.
+    getLandingStats()
+      .then((d) => { if (d.records > 0) setRecordCount(d.records); })
+      .catch(() => {});
 
     if (isAuthenticated()) {
       getMe().then((u) => {
@@ -196,6 +211,11 @@ export default function Dashboard() {
               <span className="dash-mode-dot" />
               {personaLabel(persona)} Mode
             </span>
+            {sampleMode && (
+              <span className="dash-data-badge" title="The backend API was unreachable — bundled sample data is shown.">
+                Sample data · Offline
+              </span>
+            )}
             <ThemeToggle />
             <button onClick={runAiMatch} className="dash-btn dash-btn-ai">
               <Sparkles size={14} /> AI Match Me
@@ -223,7 +243,7 @@ export default function Dashboard() {
                   <span className="dash-stat-icon blue">{isStudent ? <GraduationCap size={20} /> : <Users size={20} />}</span>
                   <h3>{isStudent ? 'Tracked Universities' : 'Analyzed Developers'}</h3>
                 </div>
-                <p className="dash-stat-value">{isStudent ? fmtNum(universities.length) : '44,647'}</p>
+                <p className="dash-stat-value">{isStudent ? fmtNum(universities.length) : (recordCount > 0 ? fmtNum(recordCount) : '—')}</p>
               </div>
 
               <div className="dash-stat">
@@ -378,10 +398,17 @@ export default function Dashboard() {
                   </thead>
                   <tbody>
                     {leaderboard.map((country, index) => (
-                      <tr key={country.id ?? country.name} onClick={() => runAiAnalysis(country)}>
+                      <tr key={country.id ?? country.name}>
                         <td className="dash-rank-cell">
                           <span className={`dash-rank ${index < 3 ? 'top' : ''}`}>#{index + 1}</span>
-                          <span className="dash-country-name">{country.name}</span>
+                          <button
+                            type="button"
+                            className="dash-country-btn"
+                            onClick={() => runAiAnalysis(country)}
+                            aria-label={`Analyze ${country.name} with AI`}
+                          >
+                            {country.name}
+                          </button>
                         </td>
                         {isStudent ? (
                           <>

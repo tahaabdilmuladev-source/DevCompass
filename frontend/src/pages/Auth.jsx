@@ -46,7 +46,7 @@ export default function Auth() {
         || err?.response?.data?.errors?.email?.[0]
         || err?.response?.data?.errors?.password?.[0]
         || err?.response?.data?.errors?.name?.[0]
-        || 'Authentication failed — is the Laravel backend running on :8000?';
+        || "Can't reach the server right now. Please try again in a moment.";
       setError(Array.isArray(msg) ? msg[0] : msg);
     } finally {
       setLoading(false);

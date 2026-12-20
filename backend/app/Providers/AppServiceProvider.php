@@ -29,12 +29,19 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip().'|'.$email);
         });
 
-        // AI endpoints: 30/min per IP (public) — guests share the IP bucket,
-        // authenticated users additionally get per-user isolation below.
+        // AI endpoints are public (landing demo) but guests are expensive:
+        // 5/min per IP for anonymous callers; authenticated users (resolved
+        // from the optional Sanctum bearer token) get 30/min per user.
         RateLimiter::for('ai', function (Request $request) {
-            $key = $request->user()?->id ?: 'ip:'.$request->ip();
+            $user = $request->user();
 
-            return Limit::perMinute(30)->by('ai|'.$key);
+            if (! $user && $token = $request->bearerToken()) {
+                $user = \Laravel\Sanctum\PersonalAccessToken::findToken($token)?->tokenable;
+            }
+
+            return $user
+                ? Limit::perMinute(30)->by('ai|user|'.$user->id)
+                : Limit::perMinute(5)->by('ai|ip|'.$request->ip());
         });
     }
 }

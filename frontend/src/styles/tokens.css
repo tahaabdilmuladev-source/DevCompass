@@ -146,7 +146,7 @@ html[data-theme="light"] .dc-theme-toggle { background: color-mix(in srgb, var(-
 .dc-preview-inner { max-width: 620px; }
 .dc-preview-kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
 .dc-preview h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.05; margin: 14px 0 22px; }
-.dc-preview h2 em { font-style: italic; color: var(--dc-accent, var(--blue)); }
+.dc-preview h2 em { font-family: var(--dc-font-disp); font-style: italic; color: var(--dc-accent, var(--blue)); }
 .dc-preview-slider { display: block; margin: 18px 0 26px; }
 .dc-preview-slider span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .dc-preview-slider input { width: 100%; accent-color: var(--blue); }
@@ -178,7 +178,7 @@ html[data-theme="light"] .dc-theme-toggle { background: color-mix(in srgb, var(-
 /* #final — space-eject opt-in section */
 .dc-final { min-height: 88vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 5% 64px; gap: 18px; position: relative; }
 .dc-final h2 { font-size: clamp(44px, 8vw, 92px); line-height: .95; margin: 0; }
-.dc-final h2 em { font-style: italic; color: var(--blue); }
+.dc-final h2 em { font-family: var(--dc-font-disp); font-style: italic; color: var(--blue); }
 .dc-final p { color: var(--muted); }
 .dc-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .dc-arrival-overlay {

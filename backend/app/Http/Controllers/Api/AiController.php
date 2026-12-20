@@ -154,10 +154,12 @@ class AiController extends Controller
         }
 
         $model = config('services.gemini.model', 'gemini-2.5-flash');
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}";
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
         try {
-            $response = Http::timeout(25)->post($url, [
+            $response = Http::timeout(25)
+                ->withHeaders(['x-goog-api-key' => $key])
+                ->post($url, [
                 'systemInstruction' => [
                     'parts' => [[
                         'text' => 'You are DevCompass AI, a matching engine for a global tech-purchasing-power platform. '
@@ -316,10 +318,12 @@ class AiController extends Controller
         }
 
         $model = config('services.gemini.model', 'gemini-2.5-flash');
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$key}";
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
         try {
-            $response = Http::timeout(25)->post($url, [
+            $response = Http::timeout(25)
+                ->withHeaders(['x-goog-api-key' => $key])
+                ->post($url, [
                 'systemInstruction' => [
                     'parts' => [[
                         'text' => 'You are DevCompass AI, an analyst for a global tech-purchasing-power platform. '

@@ -10,8 +10,8 @@
   --blue: var(--dc-accent, #B8AFCC);
   --emerald: var(--dc-accent-2, #10b981);
   --amber: var(--dc-accent, #f59e0b);
-  --sans: Inter, Geist, Satoshi, ui-sans-serif, system-ui, sans-serif;
-  --mono: "JetBrains Mono", "Geist Mono", Consolas, monospace;
+  --sans: var(--dc-font-sans, "Inter Tight", Inter, system-ui, sans-serif);
+  --mono: var(--dc-font-mono, "JetBrains Mono", Consolas, monospace);
   font-family: var(--sans);
   color: var(--text);
   background: var(--bg);
@@ -445,13 +445,15 @@ svg path:active,
 .dash-table { width:100%; border-collapse:collapse; text-align:left; }
 .dash-table th { padding:14px 24px; background:color-mix(in srgb, var(--panel) 50%, transparent); color:var(--muted); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
 .dash-table td { padding:14px 24px; border-top:1px solid rgba(255,255,255,.05); font-size:13px; color:var(--text); }
-.dash-table tbody tr { cursor:pointer; transition:background .15s; }
+.dash-table tbody tr { transition:background .15s; }
 .dash-table tbody tr:hover { background:color-mix(in srgb, var(--panel) 55%, transparent); }
 .dash-table tbody tr.selected { background:color-mix(in srgb, var(--panel) 55%, transparent); }
 .dash-rank-cell { display:flex; align-items:center; gap:14px; }
 .dash-rank { width:32px; text-align:center; font-weight:700; font-family:var(--mono); color:var(--muted); }
 .dash-rank.top { color:#fbbf24; }
-.dash-country-name { font-weight:600; color:var(--text); }
+.dash-country-btn { padding:0; border:0; background:none; font:inherit; font-weight:600; color:var(--text); text-align:left; cursor:pointer; border-radius:4px; }
+.dash-country-btn:hover { color:var(--blue); }
+.dash-country-btn:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
 .dash-tabl
 .dash-table td.green { color:var(--emerald); font-family:var(--mono); }
 .dash-table td { font-family:var(--mono); font-size:12.5px; }
@@ -551,4 +553,21 @@ html[data-theme="light"] .dc-preview-slider span,
 html[data-theme="light"] footer,
 html[data-theme="light"] .hero-proof {
   color: color-mix(in srgb, var(--dc-fg) 80%, var(--dc-bg));
+}
+
+/* Offline/sample-data honesty badge (dashboard nav) */
+.dash-data-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--amber, var(--dc-accent)) 45%, transparent);
+  background: color-mix(in srgb, var(--amber, var(--dc-accent)) 14%, transparent);
+  color: var(--amber, var(--dc-accent));
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Consistent keyboard focus ring across interactive controls (token-driven) */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }

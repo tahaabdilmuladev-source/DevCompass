@@ -177,11 +177,41 @@ class SecurityTest extends TestCase
         Http::fake(); // never hit the real Gemini API in tests
         $payload = ['country' => 'Switzerland', 'persona' => 'developer'];
 
-        for ($i = 0; $i < 30; $i++) {
-            $this->postJson('/api/ai/analyze', $payload);
+        // Guests: strict 5/min per IP.
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/ai/analyze', $payload)->assertOk();
         }
-
         $this->postJson('/api/ai/analyze', $payload)->assertStatus(429);
+
+        // Authenticated users: 30/min per user, independent of the guest IP bucket.
+        $user = $this->user();
+        $token = $user->createToken('ai-test')->plainTextToken;
+        for ($i = 0; $i < 30; $i++) {
+            $this->withToken($token)->postJson('/api/ai/analyze', $payload)->assertOk();
+        }
+        $this->withToken($token)->postJson('/api/ai/analyze', $payload)->assertStatus(429);
+    }
+
+    public function test_gemini_key_is_sent_as_header_not_query_param(): void
+    {
+        config(['services.gemini.key' => 'test-secret-key']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => '{"summary":"s","verdict":"Balanced","highlights":["a","b","c"],"tradeoff":"t","next_step":"n"}']]],
+                ]],
+            ], 200),
+        ]);
+
+        $this->postJson('/api/ai/analyze', [
+            'country' => 'Switzerland', 'persona' => 'developer',
+        ])->assertOk()->assertJsonPath('source', 'gemini');
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), 'generateContent')
+                && ! str_contains($request->url(), 'key=')
+                && $request->hasHeader('x-goog-api-key', 'test-secret-key');
+        });
     }
 
     public function test_ai_analyze_validates_payload(): void

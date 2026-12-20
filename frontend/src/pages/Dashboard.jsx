@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { getDevCompassRankings, getUniversities, getMe, getTargets, deleteTarget, isAuthenticated, logout, updatePreferences, analyzeWithAI, getAiRecommendations, getLandingStats, getDataSource } from '../services/api';
 import { loadPreferences } from '../utils/matching';
-import { fmtNum, fmtUSD } from '../utils/format';
+import { fmtNum, fmtUSD, fmtTuition } from '../utils/format';
 import AiAnalysis from '../components/AiAnalysis';
 import AiMatches from '../components/AiMatches';
 import CalibrationModal from '../components/CalibrationModal';
@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router-dom';
 
 // Lazy-load the WebGL globe (same chunk as the landing page)
 const DottedGlobe = lazy(() => import('../components/DottedGlobe'));
+// Lazy-load recharts so the charting lib stays out of the initial bundle
+const SalaryScatter = lazy(() => import('../components/SalaryScatter'));
 
 const personaLabel = (p) => (p === 'student' ? 'Student' : 'Developer');
 const allInCost = (c) => (Number(c?.avg_tuition_usd) || 0) + (Number(c?.avg_student_rent_usd) || 0) * 12;
@@ -175,9 +177,11 @@ export default function Dashboard() {
     (best, c) => ((c.avg_salary_usd || 0) > (best?.avg_salary_usd || 0) ? c : best),
     null,
   );
-  const cheapestCountry = rankings
-    .filter((c) => c.avg_tuition_usd && c.avg_student_rent_usd)
-    .sort((a, b) => allInCost(a) - allInCost(b))[0] || null;
+  // "Lowest Avg Tuition" is its own metric — sorting by all-in cost and
+  // reading tuition off the winner conflates two different rankings.
+  const lowestTuitionCountry = rankings
+    .filter((c) => c.avg_tuition_usd > 0)
+    .sort((a, b) => a.avg_tuition_usd - b.avg_tuition_usd)[0] || null;
 
   // Leaderboard rows: developers → purchasing power, students → affordability
   const leaderboard = isStudent
@@ -231,7 +235,7 @@ export default function Dashboard() {
         {loading ? (
           <div className="dash-loading">
             <span className="dash-spinner" />
-            <p>Landing on your map.</p>
+            <p>Loading your dashboard…</p>
           </div>
         ) : (
           <div className="dash-stack">
@@ -260,11 +264,26 @@ export default function Dashboard() {
                   <h3>{isStudent ? 'Lowest Avg Tuition' : 'Top Median Salary'}</h3>
                 </div>
                 <p className="dash-stat-value">
-                  {isStudent ? fmtUSD(cheapestCountry?.avg_tuition_usd) : fmtUSD(topSalaryCountry?.avg_salary_usd)}
+                  {isStudent ? fmtTuition(lowestTuitionCountry?.avg_tuition_usd) : fmtUSD(topSalaryCountry?.avg_salary_usd)}
                 </p>
-                <p className="dash-stat-sub">{isStudent ? (cheapestCountry?.name || '—') : (topSalaryCountry?.name || '—')}</p>
+                <p className="dash-stat-sub">{isStudent ? (lowestTuitionCountry?.name || '—') : (topSalaryCountry?.name || '—')}</p>
               </div>
             </div>
+
+            {/* Salary vs Cost of Living — live rankings scatter */}
+            <section className="dash-card">
+              <div className="dash-card-head">
+                <div>
+                  <h2>Salary vs Cost of Living</h2>
+                  <p>Each bubble is a tracked country — size = verified developers, color = purchasing power score</p>
+                </div>
+              </div>
+              <div className="salary-chart">
+                <Suspense fallback={<div className="orb-loader"><Activity size={40} /><span>Loading chart</span></div>}>
+                  <SalaryScatter countries={rankings} />
+                </Suspense>
+              </div>
+            </section>
 
             {/* AI Matchroom — the single 3D map, locked to account role */}
             <section ref={matchroomRef} className="dash-card">
@@ -335,7 +354,7 @@ export default function Dashboard() {
                       </div>
                       <div className="dash-target-side">
                         {t.tuition_usd != null && (
-                          <span className="dash-target-price">{fmtUSD(t.tuition_usd)}/yr</span>
+                          <span className="dash-target-price">{fmtTuition(t.tuition_usd)}{Number(t.tuition_usd) > 0 ? '/yr' : ''}</span>
                         )}
                         <button
                           onClick={() => runAiAnalysis(t)}
@@ -412,7 +431,7 @@ export default function Dashboard() {
                         </td>
                         {isStudent ? (
                           <>
-                            <td>{fmtUSD(country.avg_tuition_usd)}</td>
+                            <td>{fmtTuition(country.avg_tuition_usd)}</td>
                             <td>{fmtUSD(country.avg_student_rent_usd)}</td>
                             <td className="dash-score-cell">{fmtUSD(allInCost(country))}</td>
                           </>

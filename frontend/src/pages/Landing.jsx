@@ -8,7 +8,7 @@ import CalibrationModal from '../components/CalibrationModal';
 import AiMatches from '../components/AiMatches';
 import { getDevCompassRankings, getUniversities, getAiRecommendations, getLandingStats, isAuthenticated, updatePreferences } from '../services/api';
 import { applyPreferences, loadPreferences, topMatch } from '../utils/matching';
-import { fmtNum } from '../utils/format';
+import { fmtNum, fmtTuition } from '../utils/format';
 import ThemeToggle from '../components/ThemeToggle';
 import { mountArrivalGlobe } from '../globe/arrivalGlobe';
 
@@ -254,6 +254,18 @@ export default function Landing() {
       ((b.avg_tuition_usd || 0) + (b.avg_student_rent_usd || 0) * 12))[0];
   }, [rankings, matched.countries, prefs, persona]);
 
+  // Real salary spread across the loaded dataset — replaces the old
+  // hardcoded "$3k–$250k" filler figure.
+  const salaryRange = useMemo(() => {
+    const vals = rankings
+      .map((c) => Number(c.avg_salary_usd))
+      .filter((v) => Number.isFinite(v) && v > 0);
+    if (!vals.length) return null;
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    return `$${Math.round(lo / 1000)}k–$${Math.round(hi / 1000)}k`;
+  }, [rankings]);
+
   // Fly camera to the #1 matched hub once data + focus request are ready
   useEffect(() => {
     if (!pendingFocus) return;
@@ -402,7 +414,7 @@ export default function Landing() {
           <div className="noise" />
           <div className="hero-grid">
             <div className="hero-copy dc-ejectable">
-              <div className="eyebrow"><span className="status-dot" /> Global intelligence live <span className="mono">n ≥ 30</span></div>
+              <div className="eyebrow"><span className="status-dot" /> Live survey data <span className="mono">n ≥ 30 per country</span></div>
               <h1>Global tech<br />purchasing power,<br /><span>decoded.</span></h1>
               <p>Compare real developer wealth, student affordability, and the places where your money goes further.</p>
               <div className="hero-actions">
@@ -436,7 +448,9 @@ export default function Landing() {
                 <div className="floating-signal">
                   <span>{persona === 'developer' ? 'Top match' : 'Top affordable hub'}</span>
                   <strong>{topCountry.name}</strong>
-                  <b>{persona === 'developer' ? `${topCountry.dev_purchasing_power_score}/100` : `$${Math.round(topCountry.avg_tuition_usd || 0).toLocaleString()}/yr`}</b>
+                  <b>{persona === 'developer'
+                    ? `${topCountry.dev_purchasing_power_score}/100`
+                    : `${fmtTuition(topCountry.avg_tuition_usd)}${Number(topCountry.avg_tuition_usd) > 0 ? '/yr' : ''}`}</b>
                 </div>
               )}
             </div>
@@ -499,8 +513,8 @@ export default function Landing() {
         <section className="stats-strip dc-ejectable" id="methodology">
           <div><strong>{liveStatus.records > 0 ? fmtNum(liveStatus.records) : '—'}</strong><span>Verified developer records</span></div>
           <div><strong>{rankings.length || '—'}</strong><span>Countries tracked · all interactive</span></div>
-          <div><strong>$3k–$250k</strong><span>Outlier-normalized salary bounds</span></div>
-          <div><strong>0–100</strong><span>Real purchasing power index</span></div>
+          <div><strong>{salaryRange || '—'}</strong><span>Median salary range across tracked countries</span></div>
+          <div><strong>{universities.length || '—'}</strong><span>University campuses mapped</span></div>
         </section>
 
         <section className="map-section dc-ejectable" id="map">
@@ -551,7 +565,7 @@ export default function Landing() {
           </div>
           <div className="bento-card code-card">
             <div className="code-head"><span><i /> <i /> <i /></span><button onClick={() => { navigator.clipboard?.writeText('GET /api/landing'); setCopiedApi(true); setTimeout(() => setCopiedApi(false), 1500); }}>{copiedApi ? 'Copied' : 'Copy'}</button></div>
-            <pre><code><b>GET</b> /api/rankings <em>200 OK</em>{'\n'}{'{'}{'\n'}  <span>"name"</span>: "Ukraine",{'\n'}  <span>"score"</span>: 100.00{'\n'}{'}'}</code></pre>
+            <pre><code><b>GET</b> /api/rankings <em>200 OK</em>{'\n'}{'{'}{'\n'}  <span>"name"</span>: "{rankings[0]?.name ?? '…'}",{'\n'}  <span>"score"</span>: {rankings[0] ? Number(rankings[0].dev_purchasing_power_score).toFixed(2) : '…'}{'\n'}{'}'}</code></pre>
           </div>
         </section>
       </main>
@@ -591,7 +605,7 @@ export default function Landing() {
             {isAuthenticated() ? 'Open Dashboard' : 'Open Explorer'}
           </button>
           <button className="secondary-button" onClick={() => handleLaunchEject(true)}>
-            Launch space flight
+            Start exploring
           </button>
         </div>
       </section>
@@ -605,8 +619,8 @@ export default function Landing() {
       {/* Arrival overlay — shown when the eject flight completes */}
       {arrivalOverlay && (
         <div className="dc-arrival-overlay" role="dialog" aria-modal="true" aria-label="Arrival complete">
-          <p>Routing to the explorer</p>
-          <h3>Landing on your map.</h3>
+          <p>DevCompass</p>
+          <h3>Loading your workspace.</h3>
           <div className="dc-final-actions">
             <button type="button" onClick={() => navigate(targetRoute)}>
               {isAuthenticated() ? 'Open Dashboard' : 'Continue to Sign In'}

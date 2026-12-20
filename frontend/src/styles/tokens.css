@@ -149,7 +149,44 @@ html[data-theme="light"] .dc-theme-toggle { background: color-mix(in srgb, var(-
 .dc-preview h2 em { font-family: var(--dc-font-disp); font-style: italic; color: var(--dc-accent, var(--blue)); }
 .dc-preview-slider { display: block; margin: 18px 0 26px; }
 .dc-preview-slider span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-.dc-preview-slider input { width: 100%; accent-color: var(--blue); }
+.dc-preview-slider input {
+  width: 100%;
+  accent-color: var(--blue);
+  height: 22px;
+}
+/* Explicit track/thumb so the slider reads distinctly in dark AND light —
+   accent-color alone left flat near-white bars on the dark canvas. */
+.dc-preview-slider input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dc-fg) 16%, transparent);
+}
+.dc-preview-slider input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--blue);
+  border: 2px solid var(--dc-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent), 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.dc-preview-slider input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dc-fg) 16%, transparent);
+}
+.dc-preview-slider input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--blue);
+  border: 2px solid var(--dc-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--blue) 55%, transparent);
+  cursor: pointer;
+}
 .dc-preview-list { display: flex; flex-direction: column; gap: 8px; }
 .dc-preview-row {
   width: 100%;

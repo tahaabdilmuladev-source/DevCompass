@@ -8,7 +8,7 @@ import LAND_DOTS_RAW from '../data/landDots';
 import { GEO_FEATURES } from '../data/geo';
 import { applyPreferences, DEFAULT_PREFS, loadPreferences } from '../utils/matching';
 import { analyzeWithAI, isAuthenticated, saveTarget as apiSaveTarget, getTargets, deleteTarget } from '../services/api';
-import { fmtUSD } from '../utils/format';
+import { fmtUSD, fmtTuition } from '../utils/format';
 import { useDcTheme } from '../utils/theme';
 import AiAnalysis from './AiAnalysis';
 
@@ -146,7 +146,7 @@ function buildUniPinElement(d, callbacks) {
   pulse.className = 'uni-pin-pulse';
   const tag = document.createElement('span');
   tag.className = 'uni-tag mono';
-  tag.textContent = `${d.short || d.name} · ${fmtUSD(d.tuition_usd)}`;
+  tag.textContent = `${d.short || d.name} · ${fmtTuition(d.tuition_usd)}`;
 
   // never let pin presses leak into the globe's orbit/pointer handlers
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -219,7 +219,7 @@ function UniCard({ uni, onClose, onSaved, onAnalyze }) {
           <span className="uni-card-place mono">{uni.city}, {uni.country}</span>
         </div>
       </div>
-      <div className="uni-card-tuition mono">{fmtUSD(uni.tuition_usd)}<em>/yr tuition</em></div>
+      <div className="uni-card-tuition mono">{fmtTuition(uni.tuition_usd)}<em>{Number(uni.tuition_usd) > 0 ? '/yr tuition' : 'tuition'}</em></div>
       <div className="uni-card-grid">
         <div><span>Monthly rent</span><b>{fmtUSD(uni.rent_usd)}</b></div>
         <div><span>Language</span><b className="uppercase">{uni.language}</b></div>
@@ -627,7 +627,16 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     },
   };
 
-  const htmlElementsData = useMemo(() => pinUnis, [pinUnis]);
+  // Only render pins with sane coordinates — a null/garbage lat/lng would
+  // otherwise project to (0,0) mid-Atlantic and look like a phantom campus.
+  const htmlElementsData = useMemo(
+    () => pinUnis.filter((u) => {
+      const la = Number(u.lat);
+      const ln = Number(u.lng);
+      return Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180;
+    }),
+    [pinUnis],
+  );
 
   const htmlElement = useCallback((d) => {
     let el = pinElements.current.get(d.id);
@@ -706,7 +715,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     const metric = data
       ? (persona === 'developer'
         ? `PP ${scoreValue(data) ?? '—'} · ${fmtUSD(data.avg_salary_usd)}`
-        : `${fmtUSD(data.avg_tuition_usd)} tuition`)
+        : `${fmtTuition(data.avg_tuition_usd)} tuition`)
       : 'Insufficient survey sample';
     return `<div style="font-family:ui-monospace,monospace;font-size:11px;line-height:1.5;padding:8px 10px;border:1px solid var(--dc-border);border-radius:8px;background:color-mix(in srgb, var(--dc-deep) 95%, transparent);color:var(--dc-fg);max-width:220px">
       <strong style="display:block;color:var(--dc-fg)">${esc(name)}</strong>
@@ -873,7 +882,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
                       </>
                     ) : (
                       <>
-                        <div><span>Avg. annual tuition</span><b>{fmtUSD(drawerCountry.avg_tuition_usd)}</b></div>
+                        <div><span>Avg. annual tuition</span><b>{fmtTuition(drawerCountry.avg_tuition_usd)}</b></div>
                         <div><span>Avg. monthly rent</span><b>{fmtUSD(drawerCountry.avg_student_rent_usd)}</b></div>
                       </>
                     )}

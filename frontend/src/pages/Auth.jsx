@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe2, GraduationCap, Code2 } from 'lucide-react';
+import { Globe2, GraduationCap, Code2, Eye, EyeOff } from 'lucide-react';
 import { loadPreferences, savePreferences } from '../utils/matching';
 import { login, register, syncLocalStateToBackend } from '../services/api';
 import ThemeToggle from '../components/ThemeToggle';
@@ -11,6 +11,7 @@ export default function Auth() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -129,16 +130,27 @@ export default function Auth() {
 
           <label className="auth-field">
             <span>Password</span>
-            <input
-              type="password"
-              required
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              minLength={isLogin ? undefined : 8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="auth-input"
-              placeholder="••••••••"
-            />
+            <span className="auth-pass">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+                minLength={isLogin ? undefined : 8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="auth-input"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                className="auth-pass-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </span>
           </label>
 
           {error && <p className="auth-error">{error}</p>}

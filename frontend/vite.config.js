@@ -8,7 +8,13 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    allowedHosts: true,
+    // Host-header allowlist for tunnels/port-forwards — set
+    // VITE_ALLOWED_HOSTS="example.com,tunnel.example.com" to permit them.
+    // Empty (default) keeps Vite's strict localhost-only behavior.
+    allowedHosts: (process.env.VITE_ALLOWED_HOSTS || '')
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean),
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',

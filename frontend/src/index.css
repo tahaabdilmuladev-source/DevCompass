@@ -148,7 +148,7 @@ footer button:last-child { background:none; color:var(--text); }
   .stats-strip { grid-template-columns:1fr 1fr; }.stats-strip div { padding:20px; }
   .stats-strip, .map-section, .bento-section, footer { width:auto; }
   .map-section { padding:72px 20px 56px; }.section-heading h2 { font-size:34px; }.keyboard-hints { display:none; }
-  .world-map, .map-canvas { height:560px; }.intelligence-drawer { width:280px; }
+  .world-map, .map-canvas, #map .dotted-globe { height:560px; }.intelligence-drawer { width:280px; }
   .bento-section { margin:0 20px 72px; grid-template-columns:1fr; }.bento-card { min-height:240px; }
   footer { margin:0 20px; }footer > span { display:none; }
 }
@@ -176,6 +176,15 @@ svg path:active,
 .nav-cta.ghost { background:transparent; border:1px solid var(--line); color:var(--text); box-shadow:none; }
 .nav-cta.ghost:hover { border-color:color-mix(in srgb, var(--blue) 40%, transparent); color:var(--text); }
 .hero-orb-wrap .dotted-globe { height:620px; }
+/* #map globe gets the same card chrome .world-map had — border, radius and
+   radial tint so the canvas edge never reads as a hard seam. */
+#map .dotted-globe {
+  height: 620px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(circle at 55% 45%, color-mix(in srgb, var(--blue) 9%, transparent), transparent 34%), var(--bg);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .28);
+}
 
 /* ---------- calibration modal ---------- */
 .cal-overlay { position:fixed; inset:0; z-index:300; display:grid; place-items:center; padding:24px; background:rgba(3,4,7,.72); backdrop-filter:blur(10px); }
@@ -251,22 +260,29 @@ svg path:active,
 }
 
 /* ---------- auth page ---------- */
-.auth-shell { position:relative; min-height:100vh; display:grid; place-items:center; padding:96px 20px 48px; background:radial-gradient(circle at 70% 8%,color-mix(in srgb, var(--blue) 10%, transparent),transparent 30%),radial-gradient(circle at 15% 90%,rgba(16,185,129,.07),transparent 28%),var(--bg); }
+.auth-shell { position:relative; min-height:100vh; display:grid; place-items:center; padding:96px 20px 48px; background:radial-gradient(circle at 70% 8%,color-mix(in srgb, var(--blue) 10%, transparent),transparent 30%),radial-gradient(circle at 15% 90%,color-mix(in srgb, var(--blue) 7%, transparent),transparent 28%),var(--bg); }
 .auth-shell::before { content:''; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px); background-size:30px 30px; mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 75%); }
 .auth-theme-corner { position:absolute; top:20px; right:24px; z-index:2; }
-.auth-card { position:relative; z-index:1; width:min(440px,100%); padding:36px 32px 30px; border:1px solid color-mix(in srgb, var(--dc-fg) 10%, transparent); border-radius:18px; background:linear-gradient(160deg,color-mix(in srgb, var(--panel) 92%, transparent),color-mix(in srgb, var(--bg) 94%, transparent)); backdrop-filter:blur(18px); box-shadow:0 40px 120px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04); }
+.auth-card { position:relative; z-index:1; width:min(440px,100%); padding:36px 32px 30px; border:1px solid color-mix(in srgb, var(--dc-fg) 10%, transparent); border-radius:18px; background:linear-gradient(160deg,color-mix(in srgb, var(--panel) 92%, transparent),color-mix(in srgb, var(--bg) 94%, transparent)); backdrop-filter:blur(18px); box-shadow:0 40px 120px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  /* Scope the secondary accent to the sage/violet family so the auth submit
+     gradient and student option don't clash with the --dc-* palette. */
+  --emerald: var(--dc-sage, #6B5F84); }
 .auth-brand { display:flex; flex-direction:column; align-items:center; gap:10px; margin-bottom:26px; text-align:center; }
 .auth-brand .brand-mark { width:44px; height:44px; border-radius:12px; font-size:20px; }
 .auth-brand h1 { margin:0; font-size:26px; font-weight:800; letter-spacing:-.03em; color:var(--text); }
 .auth-brand p { margin:0; color:var(--muted); font-size:13px; }
 .auth-tabs { display:flex; padding:4px; margin-bottom:24px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
 .auth-tabs button { flex:1; height:36px; border-radius:7px; background:transparent; color:var(--muted); font-size:12.5px; font-weight:600; letter-spacing:.02em; }
-.auth-tabs button.active { color:var(--text); background:var(--panel); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06); }
+.auth-tabs button.active { color:var(--bg); background:var(--blue); font-weight:700; box-shadow:0 4px 14px color-mix(in srgb, var(--blue) 30%, transparent); }
 .auth-field { display:block; margin-bottom:16px; }
 .auth-field > span { display:block; margin-bottom:8px; color:var(--text); font-size:12px; font-weight:600; letter-spacing:.02em; }
 .auth-input { width:100%; height:44px; padding:0 14px; border:1px solid var(--line); border-radius:9px; outline:none; background:var(--panel); color:var(--text); font-size:13.5px; transition:border-color .15s, box-shadow .15s; }
 .auth-input::placeholder { color:var(--muted); }
 .auth-input:focus { border-color:rgba(59,130,246,.55); box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+.auth-pass { position:relative; display:block; }
+.auth-pass .auth-input { padding-right:44px; }
+.auth-pass-toggle { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:30px; height:30px; display:grid; place-items:center; border-radius:7px; background:transparent; color:var(--muted); transition:color .15s, background .15s; }
+.auth-pass-toggle:hover { color:var(--text); background:color-mix(in srgb, var(--dc-fg) 8%, transparent); }
 .auth-error { margin:0 0 16px; padding:10px 14px; border:1px solid rgba(248,113,113,.3); border-radius:9px; background:rgba(248,113,113,.08); color:#fca5a5; font-size:12.5px; }
 .auth-submit { width:100%; height:46px; margin-top:4px; border-radius:9px; background:linear-gradient(90deg,var(--blue),var(--emerald)); color:var(--bg); font-size:13.5px; font-weight:700; letter-spacing:.01em; box-shadow:0 10px 26px color-mix(in srgb, var(--blue) 22%, transparent); transition:filter .15s, transform .1s; }
 .auth-submit:hover:not(:disabled) { filter:brightness(1.12); }
@@ -400,7 +416,7 @@ svg path:active,
 .dash-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 24px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--panel) 55%, transparent); }
 .dash-card-head h2 { margin:0; font-size:17px; font-weight:700; color:var(--text); letter-spacing:-.01em; }
 .dash-card-head p { margin:4px 0 0; font-size:13px; color:var(--muted); }
-.dash-card-head-icon { gap:12px; }
+.dash-card-head-icon { gap:12px; display:flex; align-items:center; }
 .dash-head-icon.pink { color:var(--amber); }
 .dash-card-body { padding:16px; }
 .dash-card-body .world-map { height:480px; }
@@ -575,6 +591,11 @@ html[data-theme="light"] .hero-proof {
 
 /* Salary vs Cost of Living scatter (recharts, theme-token driven) */
 .salary-chart { height: 340px; padding: 8px 12px 12px; }
+.salary-scatter { display:flex; flex-direction:column; height:100%; }
+.salary-scatter-chart { flex:1; min-height:0; }
+.salary-legend { display:flex; gap:16px; justify-content:flex-end; padding:2px 4px 0; font-family:var(--mono); font-size:10px; color:var(--dc-muted); }
+.salary-legend-item { display:inline-flex; align-items:center; gap:6px; }
+.salary-legend-item i { width:9px; height:9px; border-radius:50%; display:inline-block; }
 .salary-tip {
   display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--dc-border);

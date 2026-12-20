@@ -182,6 +182,9 @@ export default function Dashboard() {
   const lowestTuitionCountry = rankings
     .filter((c) => c.avg_tuition_usd > 0)
     .sort((a, b) => a.avg_tuition_usd - b.avg_tuition_usd)[0] || null;
+  // Countries whose average tuition is genuinely $0 (free) — the paid-only
+  // minimum above would otherwise look like it contradicts "Free" rows.
+  const freeTuitionCount = rankings.filter((c) => Number(c.avg_tuition_usd) === 0).length;
 
   // Leaderboard rows: developers → purchasing power, students → affordability
   const leaderboard = isStudent
@@ -261,16 +264,21 @@ export default function Dashboard() {
               <div className="dash-stat">
                 <div className="dash-stat-head">
                   <span className="dash-stat-icon amber"><DollarSign size={20} /></span>
-                  <h3>{isStudent ? 'Lowest Avg Tuition' : 'Top Median Salary'}</h3>
+                  <h3>{isStudent ? 'Lowest paid tuition' : 'Top Average Salary'}</h3>
                 </div>
                 <p className="dash-stat-value">
                   {isStudent ? fmtTuition(lowestTuitionCountry?.avg_tuition_usd) : fmtUSD(topSalaryCountry?.avg_salary_usd)}
                 </p>
-                <p className="dash-stat-sub">{isStudent ? (lowestTuitionCountry?.name || '—') : (topSalaryCountry?.name || '—')}</p>
+                <p className="dash-stat-sub">
+                  {isStudent
+                    ? `${lowestTuitionCountry?.name || '—'}${freeTuitionCount ? ` · Free in ${freeTuitionCount} ${freeTuitionCount === 1 ? 'country' : 'countries'}` : ''}`
+                    : (topSalaryCountry?.name || '—')}
+                </p>
               </div>
             </div>
 
-            {/* Salary vs Cost of Living — live rankings scatter */}
+            {/* Salary vs Cost of Living — live rankings scatter (developer only) */}
+            {!isStudent && (
             <section className="dash-card">
               <div className="dash-card-head">
                 <div>
@@ -284,6 +292,7 @@ export default function Dashboard() {
                 </Suspense>
               </div>
             </section>
+            )}
 
             {/* AI Matchroom — the single 3D map, locked to account role */}
             <section ref={matchroomRef} className="dash-card">
@@ -398,7 +407,7 @@ export default function Dashboard() {
                 <table className="dash-table">
                   <thead>
                     <tr>
-                      <th>Rank &amp; {isStudent ? 'Hub' : 'Country'}</th>
+                      <th>Rank &amp; Country</th>
                       {isStudent ? (
                         <>
                           <th>Avg Tuition</th>
@@ -408,7 +417,7 @@ export default function Dashboard() {
                       ) : (
                         <>
                           <th>Developers</th>
-                          <th>Median Salary</th>
+                          <th>Average Salary</th>
                           <th>CoL Index</th>
                           <th>Score</th>
                         </>

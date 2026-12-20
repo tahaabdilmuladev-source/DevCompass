@@ -260,10 +260,14 @@ const GlobeView = memo(forwardRef(function GlobeView({
   globeMaterial,
   backgroundColor,
   polygonSideColor,
+  width,
+  height,
 }, ref) {
   return (
     <Globe
       ref={ref}
+      width={width}
+      height={height}
       globeImageUrl={null}
       globeMaterial={globeMaterial}
       backgroundColor={backgroundColor}
@@ -314,6 +318,10 @@ const DottedGlobe = forwardRef(function DottedGlobe({
 }, ref) {
   const globeEl = useRef(null);
   const wrapRef = useRef(null);
+  // three-render-objects defaults canvas size to window.innerWidth/Height —
+  // without explicit px the globe is clipped by the container's overflow.
+  // Measure the wrapper and feed real dimensions to <Globe>.
+  const [viewport, setViewport] = useState({ w: 0, h: 0 });
   const controlsRef = useRef(null);
   const resumeTimer = useRef(null);
   const hoverRef = useRef(false);
@@ -364,6 +372,22 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     resumeTimer.current = setTimeout(applyAutoRotate, 3000);
   }, [applyAutoRotate]);
   useEffect(() => () => clearTimeout(resumeTimer.current), []);
+
+  // keep the WebGL canvas matched to the wrapper (mount, resize, layout shifts)
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      setViewport((prev) => (
+        prev.w === Math.round(w) && prev.h === Math.round(h)
+          ? prev
+          : { w: Math.round(w), h: Math.round(h) }
+      ));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // ---------- render-loop pause when off-screen / tab hidden ----------
 
@@ -777,6 +801,8 @@ const DottedGlobe = forwardRef(function DottedGlobe({
         globeMaterial={globeMaterial}
         backgroundColor="rgba(0,0,0,0)"
         polygonSideColor={dc.deep}
+        width={viewport.w || undefined}
+        height={viewport.h || undefined}
       />
 
       {selectedUni && (
@@ -876,7 +902,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
                   <div className="drawer-metrics">
                     {persona === 'developer' ? (
                       <>
-                        <div><span>Median salary</span><b>{fmtUSD(drawerCountry.avg_salary_usd)}</b></div>
+                        <div><span>Average salary</span><b>{fmtUSD(drawerCountry.avg_salary_usd)}</b></div>
                         <div><span>Cost of living</span><b>{drawerCountry.cost_of_living_index}</b></div>
                         <div><span>Verified developers</span><b>{drawerCountry.developer_count}</b></div>
                       </>

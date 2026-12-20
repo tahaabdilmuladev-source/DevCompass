@@ -94,7 +94,7 @@ export default function Dashboard() {
   useEffect(() => {
     getDevCompassRankings()
       .then(data => {
-        setRankings(data);
+        setRankings(Array.isArray(data) ? data : []);
         setDataSource(getDataSource());
         setLoading(false);
       })
@@ -102,7 +102,7 @@ export default function Dashboard() {
 
     getUniversities()
       .then((u) => {
-        setUniversities(u);
+        setUniversities(Array.isArray(u) ? u : []);
         setDataSource(getDataSource());
       })
       .catch(() => setUniversities([]));

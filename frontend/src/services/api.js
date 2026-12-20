@@ -129,21 +129,19 @@ export const getLandingStats = async () => {
 
 export const getDevCompassRankings = async () => {
     const cached = readCache('rankings');
-    if (cached) {
+    if (Array.isArray(cached)) {
         dataSource.rankings = 'live'; // cache is only written on API success
         return cached;
     }
     try {
         const response = await API.get('/rankings');
-        const data = response.data.data; // Returns the ranked array of countries
-        // Merge in mock rows for countries the API does not cover yet,
-        // so every country on the globe stays interactive.
-        const covered = new Set((data || []).map((c) => c.name));
-        const extras = MOCK_COUNTRIES.filter((c) => !covered.has(c.name) && !covered.has(c.abbreviation));
-        const result = [...(data || []), ...extras];
-        writeCache('rankings', result);
+        const data = response.data?.data;
+        // Live data only — mock rows are served exclusively by the catch
+        // fallback below. A non-array payload is a malformed response.
+        if (!Array.isArray(data)) throw new Error('bad /rankings payload');
+        writeCache('rankings', data);
         dataSource.rankings = 'live';
-        return result;
+        return data;
     } catch (error) {
         console.error("Error fetching DevCompass rankings:", error);
         dataSource.rankings = 'sample';
@@ -153,7 +151,7 @@ export const getDevCompassRankings = async () => {
 
 export const getUniversities = async () => {
     const cached = readCache('universities');
-    if (cached) {
+    if (Array.isArray(cached)) {
         dataSource.universities = 'live';
         return cached;
     }
@@ -258,7 +256,7 @@ const clientFallbackAnalysis = ({ country, persona, metrics = {}, university }) 
         const score = num('dev_purchasing_power_score');
         verdict = (score ?? 0) >= 70 ? 'Strong Match' : (score ?? 0) >= 45 ? 'Balanced' : 'Watch Cost';
         summary += score != null ? `DevCompass score ${score}/100.` : 'Sample data is still thin.';
-        if (num('avg_salary_usd') != null) highlights.push(`Median salary ≈ $${Math.round(num('avg_salary_usd')).toLocaleString()}/yr`);
+        if (num('avg_salary_usd') != null) highlights.push(`Average salary ≈ $${Math.round(num('avg_salary_usd')).toLocaleString()}/yr`);
         if (num('cost_of_living_index') != null) highlights.push(`CoL index ${num('cost_of_living_index')}`);
         if (num('developer_count') != null) highlights.push(`${num('developer_count').toLocaleString()} verified developers`);
         tradeoff = 'Weigh salary against local rent and tax before relocating.';
@@ -348,7 +346,7 @@ const offlineRecommendations = (persona, preferences = {}) => {
         else { score -= 10; reasons.push('below target salary'); }
         const cRegion = REGION_BY_CODE(c.abbreviation);
         if (region !== 'Anywhere' && cRegion !== region) { score -= 12; reasons.push('outside preferred region'); }
-        reasons.push(`$${Math.round(salary).toLocaleString('en-US')} median · CoL ${c.cost_of_living_index}`);
+        reasons.push(`$${Math.round(salary).toLocaleString('en-US')} avg · CoL ${c.cost_of_living_index}`);
         matches.push({
             id: String(c.id), name: c.name, country: c.name,
             match_score: Math.max(40, Math.min(98, Math.round(score))),

@@ -112,10 +112,10 @@ export default function Landing() {
   useEffect(() => {
     let cancelled = false;
     getDevCompassRankings()
-      .then((r) => { if (!cancelled) setRankings(r); })
+      .then((r) => { if (!cancelled) setRankings(Array.isArray(r) ? r : []); })
       .catch(() => { if (!cancelled) setRankings([]); });
     getUniversities()
-      .then((u) => { if (!cancelled) setUniversities(u); })
+      .then((u) => { if (!cancelled) setUniversities(Array.isArray(u) ? u : []); })
       .catch(() => { if (!cancelled) setUniversities([]); });
 
     // /api/landing aggregate feed — schema-validated inside getLandingStats,
@@ -245,7 +245,9 @@ export default function Landing() {
     if (!rankings.length) return null;
     if (prefs?.calibratedAt) return matched.countries[0] || null;
     if (persona === 'developer') {
-      return [...rankings].sort((a, b) => (b.dev_purchasing_power_score || 0) - (a.dev_purchasing_power_score || 0))[0];
+      // Same definition as the leaderboard/terminal card: backend order is
+      // already sorted by dev_purchasing_power_score, so #1 is rankings[0].
+      return rankings[0] || null;
     }
     const valid = rankings.filter((c) => c.avg_tuition_usd && c.avg_student_rent_usd);
     const pool = valid.length ? valid : rankings;
@@ -478,6 +480,9 @@ export default function Landing() {
                 aria-label="Ranking weight"
               />
             </label>
+            <p className="dc-preview-note">
+              Custom-weighted preview — the official leaderboard ranks by developer purchasing power.
+            </p>
             <p className="dc-preview-note" aria-live="polite">
               {selectedCountry ? `Globe focused on ${selectedCountry}` : ''}
             </p>
@@ -513,7 +518,7 @@ export default function Landing() {
         <section className="stats-strip dc-ejectable" id="methodology">
           <div><strong>{liveStatus.records > 0 ? fmtNum(liveStatus.records) : '—'}</strong><span>Verified developer records</span></div>
           <div><strong>{rankings.length || '—'}</strong><span>Countries tracked · all interactive</span></div>
-          <div><strong>{salaryRange || '—'}</strong><span>Median salary range across tracked countries</span></div>
+          <div><strong>{salaryRange || '—'}</strong><span>Average salary range across tracked countries</span></div>
           <div><strong>{universities.length || '—'}</strong><span>University campuses mapped</span></div>
         </section>
 

@@ -95,8 +95,10 @@ export function applyPreferences(rankings = [], universities = [], prefs, person
   const effective = { ...DEFAULT_PREFS, ...(prefs || {}) };
   const path = (prefs && prefs.path) || persona || effective.path || 'developer';
 
-  let countries = [...rankings];
-  let unis = [...universities];
+  // Defensive: callers may pass non-array payloads (bad cache, malformed API
+  // shape) — never let a spread crash the render path.
+  let countries = Array.isArray(rankings) ? [...rankings] : [];
+  let unis = Array.isArray(universities) ? [...universities] : [];
 
   if (path === 'developer') {
     countries = countries.filter((c) => (c.dev_purchasing_power_score || 0) >= (effective.minScore || 0));

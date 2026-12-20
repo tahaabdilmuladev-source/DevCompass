@@ -61,7 +61,7 @@ export default function Auth() {
           <span className="brand-mark"><Globe2 size={22} /></span>
           <div>
             <h1>DevCompass</h1>
-            <p>{isLogin ? 'Sign in to your intelligence hub' : 'Create your account'}</p>
+            <p>{isLogin ? 'Sign in to your dashboard' : 'Create your account'}</p>
           </div>
         </div>
 
@@ -144,7 +144,7 @@ export default function Auth() {
           {error && <p className="auth-error">{error}</p>}
 
           <button type="submit" disabled={loading} className="auth-submit">
-            {loading ? 'Connecting…' : (isLogin ? 'Access Dashboard' : 'Initialize Account')}
+            {loading ? 'Please wait…' : (isLogin ? 'Sign in' : 'Create account')}
           </button>
         </form>
 

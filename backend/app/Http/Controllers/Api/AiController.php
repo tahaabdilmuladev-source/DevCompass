@@ -67,12 +67,16 @@ class AiController extends Controller
             $parsed = $this->parseJson($text);
 
             if ($parsed && is_array($parsed['matches'] ?? null) && count($parsed['matches']) > 0) {
-                return response()->json([
-                    'headline' => $parsed['headline'] ?? 'Top matches for you',
-                    'matches' => array_slice($parsed['matches'], 0, 3),
-                    'source' => 'gemini',
-                    'model' => $model,
-                ]);
+                $matches = $this->sanitizeGeminiMatches($parsed['matches'], $candidates);
+
+                if (count($matches) > 0) {
+                    return response()->json([
+                        'headline' => $parsed['headline'] ?? 'Top matches for you',
+                        'matches' => array_slice($matches, 0, 3),
+                        'source' => 'gemini',
+                        'model' => $model,
+                    ]);
+                }
             }
 
             Log::warning('Gemini recommend: unparseable JSON response', [
@@ -195,6 +199,55 @@ class AiController extends Controller
         }
 
         return (string) ($response->json('candidates.0.content.parts.0.text') ?? '');
+    }
+
+    /**
+     * Never trust model output verbatim: keep only matches whose id exists in
+     * the candidate set we sent, take name/country/website_url from the DB
+     * record (authoritative), clamp the score, and allow only http(s) links.
+     */
+    private function sanitizeGeminiMatches(array $matches, array $candidates): array
+    {
+        $byId = [];
+        foreach ($candidates as $c) {
+            $byId[(string) ($c['id'] ?? '')] = $c;
+        }
+
+        $clean = [];
+        foreach ($matches as $m) {
+            if (! is_array($m)) {
+                continue;
+            }
+            $id = (string) ($m['id'] ?? '');
+            $cand = $byId[$id] ?? null;
+            if ($cand === null) {
+                continue; // hallucinated or tampered id — drop the match
+            }
+
+            $score = isset($m['match_score']) && is_numeric($m['match_score'])
+                ? (float) $m['match_score'] : 0.0;
+            $score = max(0.0, min(100.0, $score));
+
+            $url = $cand['website_url'] ?? $m['website_url'] ?? null;
+            if (is_string($url) && $url !== '') {
+                $parts = parse_url($url);
+                $scheme = isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
+                $url = in_array($scheme, ['http', 'https'], true) && isset($parts['host']) ? $url : null;
+            } else {
+                $url = null;
+            }
+
+            $clean[] = [
+                'id' => $id,
+                'name' => (string) ($cand['name'] ?? ''),
+                'country' => (string) ($cand['country'] ?? $cand['name'] ?? ''),
+                'match_score' => (int) round($score),
+                'reason' => mb_substr((string) ($m['reason'] ?? ''), 0, 300),
+                'website_url' => $url,
+            ];
+        }
+
+        return $clean;
     }
 
     private function fallbackRecommend(string $persona, array $prefs, array $candidates): array

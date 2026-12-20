@@ -25,12 +25,7 @@ class AiController extends Controller
             $parsed = $this->parseJson($text);
 
             if ($parsed) {
-                return response()->json([
-                    'summary' => $parsed['summary'] ?? '',
-                    'verdict' => $parsed['verdict'] ?? 'Balanced',
-                    'highlights' => array_slice((array) ($parsed['highlights'] ?? []), 0, 4),
-                    'tradeoff' => $parsed['tradeoff'] ?? '',
-                    'next_step' => $parsed['next_step'] ?? '',
+                return response()->json($this->sanitizeAnalysis($parsed) + [
                     'source' => 'gemini',
                     'model' => $model,
                 ]);
@@ -71,7 +66,9 @@ class AiController extends Controller
 
                 if (count($matches) > 0) {
                     return response()->json([
-                        'headline' => $parsed['headline'] ?? 'Top matches for you',
+                        'headline' => is_string($parsed['headline'] ?? null)
+                            ? mb_substr(trim($parsed['headline']), 0, 140)
+                            : 'Top matches for you',
                         'matches' => array_slice($matches, 0, 3),
                         'source' => 'gemini',
                         'model' => $model,
@@ -228,7 +225,9 @@ class AiController extends Controller
                 ? (float) $m['match_score'] : 0.0;
             $score = max(0.0, min(100.0, $score));
 
-            $url = $cand['website_url'] ?? $m['website_url'] ?? null;
+            // Only the authoritative candidate URL — never trust a URL the
+            // model invented for a country record (they have none).
+            $url = $cand['website_url'] ?? null;
             if (is_string($url) && $url !== '') {
                 $parts = parse_url($url);
                 $scheme = isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
@@ -444,6 +443,34 @@ class AiController extends Controller
         $lines[] = 'Give a 2-3 sentence summary, a verdict, exactly 3 highlights, one tradeoff, and one concrete next step.';
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Bound every field the model can return: strings only, length-capped,
+     * and highlights is guaranteed a flat array of strings (never nested
+     * arrays/objects that would crash the React renderer).
+     */
+    private function sanitizeAnalysis(array $parsed): array
+    {
+        $str = fn ($v, int $max): string => is_string($v) ? mb_substr(trim($v), 0, $max) : '';
+
+        $highlights = [];
+        foreach ((array) ($parsed['highlights'] ?? []) as $h) {
+            if (is_string($h) && trim($h) !== '') {
+                $highlights[] = mb_substr(trim($h), 0, 200);
+            }
+            if (count($highlights) >= 4) {
+                break;
+            }
+        }
+
+        return [
+            'summary' => $str($parsed['summary'] ?? '', 1000),
+            'verdict' => $str($parsed['verdict'] ?? '', 60) ?: 'Balanced',
+            'highlights' => $highlights,
+            'tradeoff' => $str($parsed['tradeoff'] ?? '', 500),
+            'next_step' => $str($parsed['next_step'] ?? '', 300),
+        ];
     }
 
     private function parseJson(string $text): ?array

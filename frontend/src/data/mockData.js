@@ -63,7 +63,7 @@ export const MOCK_UNIVERSITIES = [
   { id: 'u01', name: 'Massachusetts Institute of Technology', short: 'MIT', city: 'Cambridge', country: 'United States', countryCode: 'US', lat: 42.36, lng: -71.09, tuition_usd: 59000, rent_usd: 1650, language: 'en', scholarship: true, ranking: 1 },
   { id: 'u02', name: 'Stanford University', short: 'Stanford', city: 'Stanford', country: 'United States', countryCode: 'US', lat: 37.43, lng: -122.17, tuition_usd: 56100, rent_usd: 1800, language: 'en', scholarship: true, ranking: 2 },
   { id: 'u03', name: 'Carnegie Mellon University', short: 'CMU', city: 'Pittsburgh', country: 'United States', countryCode: 'US', lat: 40.44, lng: -79.94, tuition_usd: 58500, rent_usd: 950, language: 'en', scholarship: true, ranking: 3 },
-  { id: 'u04', name: 'ETH Zurich', short: 'ETH', city: 'Zurich', country: 'Switzerland', countryCode: 'CH', lat: 47.38, lng: 8.55, tuition_usd: 1500, rent_usd: 1250, language: 'en', scholarship: true, ranking: 4 },
+  { id: 'u04', name: 'ETH Zurich', short: 'ETH', city: 'Zurich', country: 'Switzerland', countryCode: 'CH', lat: 47.38, lng: 8.55, tuition_usd: 1800, rent_usd: 1300, language: 'en', scholarship: true, ranking: 4 },
   { id: 'u05', name: 'Technical University of Munich', short: 'TUM', city: 'Munich', country: 'Germany', countryCode: 'DE', lat: 48.15, lng: 11.57, tuition_usd: 0, rent_usd: 650, language: 'de', scholarship: true, ranking: 5 },
   { id: 'u06', name: 'Imperial College London', short: 'Imperial', city: 'London', country: 'United Kingdom', countryCode: 'GB', lat: 51.5, lng: -0.17, tuition_usd: 42000, rent_usd: 1250, language: 'en', scholarship: true, ranking: 6 },
   { id: 'u07', name: 'University of Tokyo', short: 'UTokyo', city: 'Tokyo', country: 'Japan', countryCode: 'JP', lat: 35.71, lng: 139.76, tuition_usd: 4800, rent_usd: 560, language: 'ja', scholarship: true, ranking: 7 },
@@ -82,7 +82,7 @@ export const MOCK_UNIVERSITIES = [
   { id: 'u20', name: 'University of Tokyo (Waseda)', short: 'Waseda', city: 'Tokyo', country: 'Japan', countryCode: 'JP', lat: 35.71, lng: 139.52, tuition_usd: 6400, rent_usd: 620, language: 'en', scholarship: false, ranking: 20 },
   { id: 'u21', name: 'Seoul National University', short: 'SNU', city: 'Seoul', country: 'South Korea', countryCode: 'KR', lat: 37.46, lng: 126.95, tuition_usd: 2800, rent_usd: 500, language: 'ko', scholarship: true, ranking: 21 },
   { id: 'u22', name: 'Technical University of Denmark', short: 'DTU', city: 'Lyngby', country: 'Denmark', countryCode: 'DK', lat: 55.78, lng: 12.52, tuition_usd: 6600, rent_usd: 780, language: 'en', scholarship: true, ranking: 22 },
-  { id: 'u23', name: 'University of Amsterdam', short: 'UvA', city: 'Amsterdam', country: 'Netherlands', countryCode: 'NL', lat: 52.37, lng: 4.9, tuition_usd: 2100, rent_usd: 850, language: 'en', scholarship: true, ranking: 23 },
+  { id: 'u23', name: 'University of Amsterdam', short: 'UvA', city: 'Amsterdam', country: 'Netherlands', countryCode: 'NL', lat: 52.37, lng: 4.9, tuition_usd: 2600, rent_usd: 920, language: 'en', scholarship: true, ranking: 23 },
   { id: 'u24', name: 'National Taiwan University', short: 'NTU', city: 'Taipei', country: 'Taiwan', countryCode: 'TW', lat: 25.03, lng: 121.54, tuition_usd: 3900, rent_usd: 400, language: 'zh', scholarship: true, ranking: 24 },
 ];
 

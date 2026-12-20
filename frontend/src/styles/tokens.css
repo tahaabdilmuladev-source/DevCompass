@@ -1,0 +1,286 @@
+/* src/styles/tokens.css — ambient-globe & theme tokens (dc-* namespaced to
+   avoid colliding with the app's --bg/--panel/--line tokens in index.css) */
+:root {
+  /* Semantic palette tokens — swap these in a [data-palette="..."] block to re-theme */
+  --dc-bg: #0D0B14;
+  --dc-surface: #352E46;
+  --dc-fg: #F4F2FA;
+  --dc-muted: rgb(244 242 250 / 0.66);
+  --dc-accent: #B8AFCC;
+  --dc-border: rgb(244 242 250 / 0.14);
+  --dc-sage: #6B5F84;
+  --dc-deep: #1E1829;
+  --dc-ink-dark: #0D0B14;
+  --dc-ink-light: #F4F2FA;
+
+  /* Typography & motion tokens */
+  --dc-font-disp: "Instrument Serif", Georgia, serif;
+  --dc-font-sans: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --dc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --dc-ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --dc-bg: #F4F2FA;
+  --dc-surface: #B8AFCC;
+  --dc-fg: #0D0B14;
+  --dc-muted: rgb(13 11 20 / 0.74);
+  --dc-accent: #352E46;
+  --dc-border: rgb(13 11 20 / 0.16);
+  --dc-sage: #6B5F84;
+  --dc-deep: color-mix(in srgb, #B8AFCC 30%, #F4F2FA);
+  --dc-ink-dark: #0D0B14;
+  --dc-ink-light: #F4F2FA;
+  color-scheme: light;
+}
+
+/* forest-gold — aligned with the app's canonical palette:
+   #17251F #344B3A #65745A #A6A078 #D6C99A #F1EBDD */
+html[data-palette="forest-gold"] {
+  --dc-bg: #17251F;
+  --dc-deep: color-mix(in srgb, #17251F, #000000 22%);
+  --dc-surface: color-mix(in srgb, #17251F, #344B3A 38%);
+  --dc-fg: #F1EBDD;
+  --dc-muted: rgb(241 235 221 / 0.68);
+  --dc-accent: #D6C99A;
+  --dc-accent-2: #A6A078;
+  --dc-border: rgb(214 201 154 / 0.16);
+  --dc-sage: #65745A;
+  --dc-ink-dark: #17251F;
+  --dc-ink-light: #F1EBDD;
+}
+
+html[data-palette="forest-gold"][data-theme="light"] {
+  --dc-bg: #F1EBDD;
+  --dc-deep: color-mix(in srgb, #F1EBDD, #D6C99A 30%);
+  --dc-surface: color-mix(in srgb, #F1EBDD, #344B3A 18%);
+  --dc-fg: #17251F;
+  --dc-muted: rgb(23 37 31 / 0.68);
+  --dc-accent: #65745A;
+  --dc-accent-2: #A6A078;
+  --dc-border: rgb(23 37 31 / 0.16);
+  --dc-sage: #65745A;
+  --dc-ink-dark: #17251F;
+  --dc-ink-light: #F1EBDD;
+}
+
+/* View Transition ink-bleed wipe */
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { animation: none; z-index: 1; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  z-index: 2;
+  mix-blend-mode: normal;
+  animation: dc-ink 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-mask-image: var(--ink);
+  mask-image: var(--ink);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+@keyframes dc-ink {
+  from { -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
+  to { -webkit-mask-position: 100% 0%; mask-position: 100% 0%; }
+}
+
+html.dc-sw *,
+html.dc-sw *::before,
+html.dc-sw *::after {
+  transition-property: transform, opacity, filter, width !important;
+}
+
+/* Space-eject flight elements */
+body.dc-ej { overflow: hidden; }
+body.dc-ej .dc-fl {
+  transform: perspective(900px) translate3d(var(--ex, 0px), var(--ey, 0px), -1400px) rotate(var(--er, 0deg));
+  opacity: 0;
+  filter: blur(8px);
+  transition:
+    transform 1.9s cubic-bezier(0.55, 0, 1, 0.45) var(--fd, 0s),
+    opacity 1.5s ease-in var(--fd, 0s),
+    filter 1.5s var(--fd, 0s);
+}
+
+/* Ambient arrival canvas + ink-wipe overlay + eject overlay chrome */
+.dc-arrival-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+/* Hard clamp: no ambient sphere while a real DottedGlobe is on screen */
+.dc-arrival-canvas.dc-arrival-hidden { opacity: 0 !important; }
+html[data-theme="light"] .dc-arrival-canvas.dc-arrival-hidden { opacity: 0 !important; }
+.landing-shell > main,
+.landing-shell > footer { position: relative; z-index: 1; }
+
+.dc-theme-toggle {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+  color: var(--muted);
+  transition: color .2s, border-color .2s;
+}
+.dc-theme-toggle:hover { color: var(--text); border-color: color-mix(in srgb, var(--dc-fg) 28%, transparent); }
+html[data-theme="light"] .dc-theme-toggle { background: color-mix(in srgb, var(--dc-bg) 72%, transparent); }
+
+.dc-ink-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* #persona preview — slider + ranked country list (keyboard-focusable) */
+.dc-preview { padding: 96px 4.5%; border-bottom: 1px solid var(--line); position: relative; }
+.dc-preview-inner { max-width: 620px; }
+.dc-preview-kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+.dc-preview h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.05; margin: 14px 0 22px; }
+.dc-preview h2 em { font-style: italic; color: var(--dc-accent, var(--blue)); }
+.dc-preview-slider { display: block; margin: 18px 0 26px; }
+.dc-preview-slider span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.dc-preview-slider input { width: 100%; accent-color: var(--blue); }
+.dc-preview-list { display: flex; flex-direction: column; gap: 8px; }
+.dc-preview-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 34px 1fr 120px 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  color: var(--text);
+  text-align: left;
+  font-size: 14px;
+  transition: border-color .2s, background .2s;
+}
+.dc-preview-row:hover, .dc-preview-row:focus-visible { border-color: var(--blue); background: color-mix(in srgb, var(--panel) 72%, transparent); outline: none; }
+.dc-preview-row[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.dc-preview-rank { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.dc-preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dc-preview-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--dc-fg) 10%, transparent); overflow: hidden; }
+.dc-preview-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--emerald), var(--blue)); }
+.dc-preview-score { font-family: var(--mono); font-size: 13px; text-align: right; }
+.dc-preview-note { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+/* #final — space-eject opt-in section */
+.dc-final { min-height: 88vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 5% 64px; gap: 18px; position: relative; }
+.dc-final h2 { font-size: clamp(44px, 8vw, 92px); line-height: .95; margin: 0; }
+.dc-final h2 em { font-style: italic; color: var(--blue); }
+.dc-final p { color: var(--muted); }
+.dc-final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.dc-arrival-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  display: grid; place-content: center; justify-items: center; gap: 16px;
+  text-align: center;
+  background: var(--text); color: var(--bg);
+}
+.dc-arrival-overlay p { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+.dc-arrival-overlay h3 { font-size: clamp(30px, 5vw, 56px); margin: 0; }
+.dc-arrival-overlay .dc-final-actions button {
+  padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  border: 1px solid currentColor; background: transparent; color: inherit;
+}
+.dc-arrival-overlay .dc-final-actions button:first-child { background: var(--bg); color: var(--text); border-color: var(--bg); }
+
+/* ------------------------------------------------------------------ */
+/* One-time intro overlay + split-seam reveal                          */
+/* Seam/glow colors derive from --dc-accent / --dc-accent-2 so the     */
+/* transition stays faithful to midnight-violet AND forest-gold.       */
+/* ------------------------------------------------------------------ */
+.dc-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: var(--dc-bg);
+  overflow: hidden;
+}
+/* Single full-viewport video — original quality, no filters or grading */
+.dc-intro-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.55s ease;
+}
+.dc-intro-out .dc-intro-video { opacity: 0; }
+
+/* Purple light bloom — expands from center as the video fades out,
+   peaking then dissolving to reveal the already-loaded landing page. */
+.dc-intro-bloom {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%,
+    color-mix(in srgb, var(--dc-accent) 80%, var(--dc-fg)) 0%,
+    color-mix(in srgb, var(--dc-accent) 55%, var(--dc-accent-2, var(--dc-accent))) 28%,
+    color-mix(in srgb, var(--dc-accent-2, var(--dc-accent)) 30%, transparent) 55%,
+    transparent 78%);
+}
+.dc-intro-out .dc-intro-bloom { animation: dc-intro-bloom 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes dc-intro-bloom {
+  0%   { opacity: 0; transform: scale(0.55); }
+  38%  { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+.dc-intro-skip {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  z-index: 2;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--dc-border);
+  background: color-mix(in srgb, var(--dc-deep) 72%, transparent);
+  color: var(--dc-fg);
+  font-family: var(--dc-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s, color 0.2s;
+}
+.dc-intro-skip:hover,
+.dc-intro-skip:focus-visible {
+  border-color: color-mix(in srgb, var(--dc-accent) 65%, transparent);
+  color: var(--dc-accent);
+  outline: none;
+}
+
+/* Landing settles in underneath as the halves part */
+.dc-intro-reveal { animation: dc-intro-reveal 0.9s var(--dc-ease-snap) both; }
+@keyframes dc-intro-reveal {
+  from { opacity: 0.35; transform: scale(0.985) translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Light mode: dim the ambient canvas so dotted rings don't read as gray
+   scratches behind #persona / #final. The .dc-arrival-hidden guard still
+   wins (opacity:0 !important) whenever a real globe is on screen. */
+html[data-theme="light"] .dc-arrival-canvas:not(.dc-arrival-hidden) { opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

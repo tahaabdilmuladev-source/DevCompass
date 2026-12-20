@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "generate:dots": "node scripts/generate-land-dots.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -14,8 +15,13 @@
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-globe.gl": "^2.38.0",
     "react-router-dom": "^7.18.5",
-    "recharts": "^3.10.1"
+    "react-simple-maps": "^5.0.5",
+    "recharts": "^3.10.1",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

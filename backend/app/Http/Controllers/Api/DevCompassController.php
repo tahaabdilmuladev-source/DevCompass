@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Country;
+use App\Models\Developer;
+use App\Models\SavedTarget;
+use App\Models\University;
 use Illuminate\Http\JsonResponse;
 
 class DevCompassController extends Controller
@@ -50,6 +53,44 @@ class DevCompassController extends Controller
             'status' => 'success',
             'total_countries' => $ranked->count(),
             'data' => $ranked
+        ]);
+    }
+
+    /**
+     * Public aggregate feed for the landing page ambient layer.
+     * Read-only counts + top countries; coordinates are merged client-side
+     * from the bundled geo dataset (countries table has no lat/lng columns).
+     */
+    public function landing(): JsonResponse
+    {
+        $countries = Country::with(['costOfLiving', 'educationCost'])
+            ->withCount('developers')
+            ->withAvg('developers as avg_salary', 'converted_comp_yearly')
+            ->get()
+            // Filter in PHP — HAVING on the withCount alias is MySQL-only and
+            // breaks sqlite (used by the test suite).
+            ->filter(fn ($c) => $c->developers_count >= 30)
+            ->map(fn ($c) => [
+                'name' => $c->name,
+                'abbreviation' => $c->abbreviation,
+                'salary' => round((float) ($c->avg_salary ?? 0), 2),
+                'cost' => is_numeric($c->costOfLiving->cost_of_living_index ?? null)
+                    ? (float) $c->costOfLiving->cost_of_living_index : null,
+                'tuition' => is_numeric($c->educationCost->avg_tuition_usd ?? null)
+                    ? (float) $c->educationCost->avg_tuition_usd : null,
+            ])
+            ->filter(fn ($c) => is_numeric($c['salary']) && is_numeric($c['cost']) && (float) $c['cost'] > 0)
+            ->sortByDesc(fn ($c) => $c['salary'] / (float) $c['cost'])
+            ->take(8)
+            ->values();
+
+        return response()->json([
+            'countries' => $countries,
+            'universities' => University::whereNotNull('lat')->whereNotNull('lng')
+                ->limit(60)->get(['lat', 'lng']),
+            'records' => Developer::count(),
+            'savedTargets' => SavedTarget::count(),
+            'countryCount' => Country::count(),
         ]);
     }
 }

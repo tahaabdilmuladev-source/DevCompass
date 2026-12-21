@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe2, GraduationCap, Code2, Eye, EyeOff } from 'lucide-react';
+import { GraduationCap, Code2, Eye, EyeOff } from 'lucide-react';
 import { loadPreferences, savePreferences } from '../utils/matching';
 import { login, register, syncLocalStateToBackend } from '../services/api';
 import ThemeToggle from '../components/ThemeToggle';
@@ -15,6 +15,9 @@ export default function Auth() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const showLogin = () => { setIsLogin(true); setError(''); };
+  const showRegister = () => { setIsLogin(false); setError(''); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,118 +57,129 @@ export default function Auth() {
     }
   };
 
+  const emailField = (
+    <label className="auth-field">
+      <span>Email Address</span>
+      <input
+        type="email"
+        required
+        autoComplete="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="auth-input"
+        placeholder="you@example.com"
+      />
+    </label>
+  );
+
+  const passwordField = (autoComplete) => (
+    <label className="auth-field">
+      <span>Password</span>
+      <span className="auth-pass">
+        <input
+          type={showPassword ? 'text' : 'password'}
+          required
+          autoComplete={autoComplete}
+          minLength={isLogin ? undefined : 8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="auth-input"
+          placeholder="••••••••"
+        />
+        <button
+          type="button"
+          className="auth-pass-toggle"
+          onClick={() => setShowPassword((v) => !v)}
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-pressed={showPassword}
+        >
+          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </span>
+    </label>
+  );
+
   return (
     <div className="auth-shell">
       <div className="auth-theme-corner"><ThemeToggle /></div>
-      <div className="auth-card">
-        <div className="auth-brand">
-          <span className="brand-mark"><Globe2 size={22} /></span>
-          <div>
-            <h1>DevCompass</h1>
-            <p>{isLogin ? 'Sign in to your dashboard' : 'Create your account'}</p>
+
+      <div className={`card auth-card ${isLogin ? 'login' : ''}`}>
+        <div className="card-bg" aria-hidden="true" />
+
+        <section className="hero register" aria-hidden={isLogin}>
+          <h2>Welcome back</h2>
+          <p>Sign in to pick up your calibrated matches, saved targets, and salary-vs-cost scatter.</p>
+          <button type="button" className="switch-btn" onClick={showLogin}>LOGIN</button>
+        </section>
+
+        <form className="form register" onSubmit={handleSubmit} aria-hidden={isLogin}>
+          <h2 className="form-title">Sign Up</h2>
+
+          {/* Persona Selection (register only — account-authoritative) */}
+          <div className="auth-persona" role="group" aria-label="I am a">
+            <button
+              type="button"
+              className={persona === 'developer' ? 'active dev' : ''}
+              onClick={() => setPersona('developer')}
+            >
+              <Code2 size={16} />
+              <span>Developer</span>
+            </button>
+            <button
+              type="button"
+              className={persona === 'student' ? 'active stu' : ''}
+              onClick={() => setPersona('student')}
+            >
+              <GraduationCap size={16} />
+              <span>Student</span>
+            </button>
           </div>
-        </div>
-
-        <div className="auth-tabs" role="tablist">
-          <button type="button" className={isLogin ? 'active' : ''} onClick={() => { setIsLogin(true); setError(''); }}>
-            Sign In
-          </button>
-          <button type="button" className={!isLogin ? 'active' : ''} onClick={() => { setIsLogin(false); setError(''); }}>
-            Sign Up
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          {/* Persona Selection (Only show on Registration) */}
-          {!isLogin && (
-            <div className="cal-options two auth-persona">
-              <button
-                type="button"
-                className={`cal-option ${persona === 'developer' ? 'active dev' : ''}`}
-                onClick={() => setPersona('developer')}
-              >
-                <Code2 size={22} />
-                <strong>Developer</strong>
-                <span>Relocation & purchasing power</span>
-              </button>
-              <button
-                type="button"
-                className={`cal-option ${persona === 'student' ? 'active stu' : ''}`}
-                onClick={() => setPersona('student')}
-              >
-                <GraduationCap size={22} />
-                <strong>Student</strong>
-                <span>Universities & affordability</span>
-              </button>
-            </div>
-          )}
-
-          {!isLogin && (
-            <label className="auth-field">
-              <span>Full Name</span>
-              <input
-                type="text"
-                required
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="auth-input"
-                placeholder="Ada Lovelace"
-              />
-            </label>
-          )}
 
           <label className="auth-field">
-            <span>Email Address</span>
+            <span>Full Name</span>
             <input
-              type="email"
+              type="text"
               required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               className="auth-input"
-              placeholder="you@example.com"
+              placeholder="Ada Lovelace"
             />
           </label>
 
-          <label className="auth-field">
-            <span>Password</span>
-            <span className="auth-pass">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                autoComplete={isLogin ? 'current-password' : 'new-password'}
-                minLength={isLogin ? undefined : 8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="auth-input"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                className="auth-pass-toggle"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showPassword}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </span>
-          </label>
-
+          {emailField}
+          {passwordField('new-password')}
           {error && <p className="auth-error">{error}</p>}
 
           <button type="submit" disabled={loading} className="auth-submit">
-            {loading ? 'Please wait…' : (isLogin ? 'Sign in' : 'Create account')}
+            {loading ? 'Please wait…' : 'SIGN UP'}
+          </button>
+          <button type="button" className="auth-switch" onClick={showLogin}>
+            Already have an account? Sign in
           </button>
         </form>
 
-        <button
-          className="auth-switch"
-          onClick={() => { setIsLogin(!isLogin); setError(''); }}
-        >
-          {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
-        </button>
+        <section className="hero login" aria-hidden={!isLogin}>
+          <h2>Start your journey</h2>
+          <p>Calibrate once, then let DevCompass rank 77 countries and 24 universities by salary, tuition, and purchasing power.</p>
+          <button type="button" className="switch-btn" onClick={showRegister}>SIGN UP</button>
+        </section>
+
+        <form className="form login" onSubmit={handleSubmit} aria-hidden={!isLogin}>
+          <h2 className="form-title">Login</h2>
+
+          {emailField}
+          {passwordField('current-password')}
+          {error && <p className="auth-error">{error}</p>}
+
+          <button type="submit" disabled={loading} className="auth-submit">
+            {loading ? 'Please wait…' : 'LOGIN'}
+          </button>
+          <button type="button" className="auth-switch" onClick={showRegister}>
+            Don't have an account? Sign up
+          </button>
+        </form>
       </div>
     </div>
   );

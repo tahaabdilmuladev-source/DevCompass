@@ -146,7 +146,7 @@ export function mountArrivalGlobe(canvas, options = {}) {
   let g = { x: 0.7, y: 0.5, r: 0.36, a: 1 };
 
   // tokens.css exposes the palette as --dc-* custom properties.
-  let palette = { fg: [244, 242, 250], accent: [184, 175, 204], sage: [107, 95, 132], surface: [53, 46, 70], bg: [13, 11, 20], halo: [184, 175, 204] };
+  let palette = { fg: [245, 242, 255], accent: [150, 113, 246], sage: [188, 166, 255], surface: [59, 32, 112], bg: [21, 11, 43], halo: [150, 113, 246] };
 
   function syncTheme() {
     const cs = getComputedStyle(document.documentElement);

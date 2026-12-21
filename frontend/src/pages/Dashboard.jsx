@@ -6,8 +6,9 @@ import AiAnalysis from '../components/AiAnalysis';
 import AiMatches from '../components/AiMatches';
 import CalibrationModal from '../components/CalibrationModal';
 import ThemeToggle from '../components/ThemeToggle';
-import { Globe2, Users, DollarSign, Activity, GraduationCap, LogOut, Bookmark, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Globe2, Users, DollarSign, Activity, GraduationCap, Bookmark, SlidersHorizontal, Sparkles, Home, Trophy } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ProfileMenu from '../components/ProfileMenu';
 
 // Lazy-load the WebGL globe (same chunk as the landing page)
 const DottedGlobe = lazy(() => import('../components/DottedGlobe'));
@@ -155,6 +156,23 @@ export default function Dashboard() {
   // Role is locked to the signed-in user's persona — no casual switching here.
   const openCalibration = () => setCalOpen(true);
 
+  // Scroll-spy for the mobile section bar — sections mount after loading.
+  const [activeSection, setActiveSection] = useState('overview');
+  useEffect(() => {
+    if (loading) return undefined;
+    const ids = ['overview', 'matchroom', 'targets', 'leaderboard'];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) setActiveSection(entry.target.id);
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [loading]);
+
   const handleCalibrationApply = (nextPrefs) => {
     setPrefs(nextPrefs);
     // persona stays locked to the account role; only calibration prefs update
@@ -208,11 +226,6 @@ export default function Dashboard() {
           </button>
 
           <div className="dash-nav-actions">
-            {user && (
-              <span className="dash-user">
-                {user.name} <span className="dash-dot">·</span> <span className="dash-user-role">{personaLabel(persona)}</span>
-              </span>
-            )}
             {/* Locked role badge — persona comes from the account, not a toggle */}
             <span className={`dash-mode-badge ${persona}`}>
               <span className="dash-mode-dot" />
@@ -227,9 +240,12 @@ export default function Dashboard() {
             <button onClick={runAiMatch} className="dash-btn dash-btn-ai">
               <Sparkles size={14} /> AI Match Me
             </button>
-            <button onClick={handleLogout} className="dash-btn-ghost">
-              <LogOut size={15} /> Exit
-            </button>
+            <ProfileMenu
+              name={user?.name}
+              roleLabel={`${personaLabel(persona)} account`}
+              onSettings={openCalibration}
+              onLogout={handleLogout}
+            />
           </div>
         </div>
       </nav>
@@ -244,7 +260,7 @@ export default function Dashboard() {
           <div className="dash-stack">
 
             {/* Quick Stats Row — persona-aware */}
-            <div className="dash-stats">
+            <div className="dash-stats" id="overview">
               <div className="dash-stat">
                 <div className="dash-stat-head">
                   <span className="dash-stat-icon blue">{isStudent ? <GraduationCap size={20} /> : <Users size={20} />}</span>
@@ -295,7 +311,7 @@ export default function Dashboard() {
             )}
 
             {/* AI Matchroom — the single 3D map, locked to account role */}
-            <section ref={matchroomRef} className="dash-card">
+            <section ref={matchroomRef} id="matchroom" className="dash-card">
               <div className="dash-card-head dash-card-head-split">
                 <div>
                   <h2>AI Matchroom</h2>
@@ -339,7 +355,7 @@ export default function Dashboard() {
             </section>
 
             {/* Saved Targets */}
-            <section className="dash-card">
+            <section id="targets" className="dash-card">
               <div className="dash-card-head dash-card-head-icon">
                 <div className="dash-card-head-icon">
                   <Bookmark size={18} className="dash-head-icon pink" />
@@ -396,7 +412,7 @@ export default function Dashboard() {
             </section>
 
             {/* Leaderboard — persona-aware */}
-            <section className="dash-card">
+            <section id="leaderboard" className="dash-card">
               <div className="dash-card-head">
                 <div>
                   <h2>{isStudent ? 'Affordable Hubs' : 'Global Leaderboard'}</h2>
@@ -462,6 +478,26 @@ export default function Dashboard() {
           </div>
         )}
       </main>
+
+      {/* Mobile section bar — hidden on desktop via CSS */}
+      <nav className="dash-mobile-nav" aria-label="Workspace sections">
+        {[
+          { id: 'overview', label: 'Overview', Icon: Home },
+          { id: 'matchroom', label: 'Matchroom', Icon: Globe2 },
+          { id: 'targets', label: 'Targets', Icon: Bookmark },
+          { id: 'leaderboard', label: 'Leaderboard', Icon: Trophy },
+        ].map(({ id, label, Icon }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className={activeSection === id ? 'active' : undefined}
+            aria-current={activeSection === id ? 'page' : undefined}
+          >
+            <Icon size={17} />
+            <span>{label}</span>
+          </a>
+        ))}
+      </nav>
 
       <CalibrationModal
         open={calOpen}

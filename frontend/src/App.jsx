@@ -4,6 +4,8 @@ import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Landing from './pages/Landing';
 import Admin from './pages/Admin';
+import Info from './pages/Info';
+import NotFound from './pages/NotFound';
 import { getStoredUser, isAuthenticated } from './services/api';
 
 function RequireAuth({ children }) {
@@ -30,8 +32,13 @@ function App() {
         <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
         <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
 
-        {/* Catch-all redirect */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Public info stubs */}
+        <Route path="/about" element={<Info kind="about" />} />
+        <Route path="/contact" element={<Info kind="contact" />} />
+        <Route path="/privacy" element={<Info kind="privacy" />} />
+
+        {/* 404 fallback */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
   );

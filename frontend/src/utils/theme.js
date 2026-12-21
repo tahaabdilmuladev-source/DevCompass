@@ -22,15 +22,27 @@ function readTheme() {
   const dot = readVar('--dc-sage') || '#6B5F84';
   const bg = readVar('--dc-bg') || '#0D0B14';
   const deep = readVar('--dc-deep') || '#1E1829';
+  const surface = readVar('--dc-surface') || '#3B2070';
   const deepRgb = parseCssColor(getComputedStyle(document.documentElement).getPropertyValue('--dc-deep')) || [30, 24, 41];
+  const surfaceRgb = parseCssColor(getComputedStyle(document.documentElement).getPropertyValue('--dc-surface')) || [59, 32, 112];
+  // Muted landmass fill: ~55% toward --dc-surface so every country reads
+  // against the --dc-deep sphere in any theme.
+  const landRgb = [
+    Math.round(deepRgb[0] + (surfaceRgb[0] - deepRgb[0]) * 0.72),
+    Math.round(deepRgb[1] + (surfaceRgb[1] - deepRgb[1]) * 0.72),
+    Math.round(deepRgb[2] + (surfaceRgb[2] - deepRgb[2]) * 0.72),
+  ];
 
   return {
-    accent, accent2, dot, bg, deep,
+    accent, accent2, dot, bg, deep, surface,
     accentInt: toInt(accent),
     deepInt: toInt(deep) || 0x1e1829,
     bgInt: toInt(bg) || 0x0d0b14,
     deepRgb,
+    surfaceRgb,
+    landRgb,
     capRgba: `rgba(${deepRgb[0]},${deepRgb[1]},${deepRgb[2]},0.9)`,
+    landRgba: `rgba(${landRgb[0]},${landRgb[1]},${landRgb[2]},0.95)`,
   };
 }
 

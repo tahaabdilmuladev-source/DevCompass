@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, Globe2, Menu, Sparkles, X } from 'lucide-react';
 
 // Lazy-load the WebGL globe so three.js stays out of the initial bundle path
@@ -49,6 +49,27 @@ export default function Landing() {
   const [landingCountries, setLandingCountries] = useState(SAMPLE_COUNTRIES);
   const [arrivalOverlay, setArrivalOverlay] = useState(false);
   const [copiedApi, setCopiedApi] = useState(false);
+
+  // Scroll-spy: highlight the primary nav link for the section in view.
+  const [activeSection, setActiveSection] = useState('');
+  useEffect(() => {
+    const ids = ['persona', 'map', 'methodology', 'pipeline'];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) setActiveSection(entry.target.id);
+      });
+    }, { rootMargin: '-38% 0px -55% 0px' });
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+  const sectionLinkProps = (id) => ({
+    href: `#${id}`,
+    className: activeSection === id ? 'active' : undefined,
+    'aria-current': activeSection === id ? 'page' : undefined,
+  });
 
   // One-time intro video — skipped for reduced-motion users and anyone who
   // already saw it this browser session (sessionStorage 'dc_intro_seen').
@@ -407,15 +428,20 @@ export default function Landing() {
       <canvas ref={canvasRef} className="dc-arrival-canvas" aria-hidden="true" />
 
       <nav className={`landing-nav dc-ejectable ${navHidden ? 'nav-hidden' : ''}`}>
-        <button className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="DevCompass home">
+        <Link
+          className="brand"
+          to={isAuthenticated() ? '/dashboard' : '/'}
+          onClick={() => { if (!isAuthenticated()) window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          aria-label="DevCompass home"
+        >
           <span className="brand-mark"><Globe2 size={17} /></span>
           <span>DevCompass</span>
-        </button>
+        </Link>
         <div className="nav-links">
-          <a href="#persona">Preview</a>
-          <a href="#map">Explore Map</a>
-          <a href="#methodology">Methodology</a>
-          <a href="#pipeline">API</a>
+          <a {...sectionLinkProps('persona')}>Preview</a>
+          <a {...sectionLinkProps('map')}>Explore Map</a>
+          <a {...sectionLinkProps('methodology')}>Methodology</a>
+          <a {...sectionLinkProps('pipeline')}>API</a>
         </div>
         <div className="nav-actions">
           <ThemeToggle onThemeChange={() => arrivalRef.current?.syncTheme()} />
@@ -602,13 +628,14 @@ export default function Landing() {
         <div className="mobile-drawer-wrap" onClick={() => setMenuOpen(false)}>
           <aside className="mobile-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-drawer-head">
-              <span className="brand"><span className="brand-mark"><Globe2 size={17} /></span>DevCompass</span>
+              <Link className="brand" to={isAuthenticated() ? '/dashboard' : '/'} onClick={() => setMenuOpen(false)}><span className="brand-mark"><Globe2 size={17} /></span>DevCompass</Link>
               <button className="mobile-drawer-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
             </div>
             <nav className="mobile-drawer-links">
-              <a href="#map" onClick={() => setMenuOpen(false)}>Explore Map</a>
-              <a href="#methodology" onClick={() => setMenuOpen(false)}>Methodology</a>
-              <a href="#pipeline" onClick={() => setMenuOpen(false)}>API</a>
+              <a href="#persona" className={activeSection === 'persona' ? 'active' : undefined} aria-current={activeSection === 'persona' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Preview</a>
+              <a href="#map" className={activeSection === 'map' ? 'active' : undefined} aria-current={activeSection === 'map' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Explore Map</a>
+              <a href="#methodology" className={activeSection === 'methodology' ? 'active' : undefined} aria-current={activeSection === 'methodology' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>Methodology</a>
+              <a href="#pipeline" className={activeSection === 'pipeline' ? 'active' : undefined} aria-current={activeSection === 'pipeline' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>API</a>
             </nav>
             <div className="mobile-drawer-actions">
               {isAuthenticated() ? (
@@ -638,8 +665,13 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="dc-ejectable">
-        <button className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><span className="brand-mark"><Globe2 size={17} /></span>DevCompass</button>
+      <footer className="dc-ejectable site-footer">
+        <Link className="brand" to={isAuthenticated() ? '/dashboard' : '/'}><span className="brand-mark"><Globe2 size={17} /></span>DevCompass</Link>
+        <nav className="footer-links" aria-label="Footer">
+          <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
+          <Link to="/privacy">Privacy</Link>
+        </nav>
         <span>Built with React, Vite, Laravel & MySQL</span>
         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top ↑</button>
       </footer>

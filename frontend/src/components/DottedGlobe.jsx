@@ -2,9 +2,8 @@ import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, u
 import { Link } from 'react-router-dom';
 import Globe from 'react-globe.gl';
 import * as THREE from 'three';
-import { Search, X, BadgeCheck, Sparkles } from 'lucide-react';
+import { Search, X, BadgeCheck, Sparkles, ArrowLeft } from 'lucide-react';
 import { TECH_CORRIDORS, MOCK_COUNTRIES } from '../data/mockData';
-import LAND_DOTS_RAW from '../data/landDots';
 import { GEO_FEATURES } from '../data/geo';
 import { applyPreferences, DEFAULT_PREFS, loadPreferences } from '../utils/matching';
 import { analyzeWithAI, isAuthenticated, saveTarget as apiSaveTarget, getTargets, deleteTarget } from '../services/api';
@@ -14,8 +13,6 @@ import AiAnalysis from './AiAnalysis';
 
 const EMPTY = [];
 const RENDERER_CONFIG = { antialias: false, powerPreference: 'high-performance' };
-const MOBILE_DOT_LIMIT = 15000;
-const isMobileViewport = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches;
 
 // ---------- helpers ----------
 
@@ -94,43 +91,6 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({
 
 const ARC_LABEL_HTML = '<div style="font-family:ui-monospace,monospace;font-size:10px;padding:4px 8px;border-radius:6px;background:color-mix(in srgb, var(--dc-deep) 95%, transparent);color:var(--dc-accent)">Tech corridor</div>';
 const arcLabel = () => ARC_LABEL_HTML;
-
-// ---------- instanced land dots (single draw call, never raycast) ----------
-
-function addLandDots(globe, dotColor = '#5A6478') {
-  const scene = globe?.scene?.();
-  if (!scene || typeof globe.getCoords !== 'function') return null;
-  if (scene.getObjectByName('land-dots')) return scene.getObjectByName('land-dots');
-
-  const count = isMobileViewport ? Math.min(LAND_DOTS_RAW.length, MOBILE_DOT_LIMIT) : LAND_DOTS_RAW.length;
-  const radius = globe.getCoords(0, 0, 0).length();
-  const dotRadius = radius * Math.tan((0.3 * Math.PI) / 180); // match previous 0.3° point radius
-
-  const geometry = new THREE.CircleGeometry(dotRadius, 8);
-  const material = new THREE.MeshBasicMaterial({ color: dotColor });
-  const mesh = new THREE.InstancedMesh(geometry, material, count);
-  mesh.name = 'land-dots';
-  mesh.raycast = () => {};
-
-  const matrix = new THREE.Matrix4();
-  const pos = new THREE.Vector3();
-  const normal = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 0, 1);
-  const quat = new THREE.Quaternion();
-  const scale = new THREE.Vector3(1, 1, 1);
-
-  for (let i = 0; i < count; i++) {
-    const [lat, lng] = LAND_DOTS_RAW[i];
-    pos.copy(globe.getCoords(lat, lng, 0.012));
-    normal.copy(pos).normalize();
-    quat.setFromUnitVectors(up, normal);
-    matrix.compose(pos, quat, scale);
-    mesh.setMatrixAt(i, matrix);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  scene.add(mesh);
-  return mesh;
-}
 
 // ---------- university pin element (imperative DOM: htmlElement must return HTMLElement) ----------
 
@@ -325,7 +285,6 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   const controlsRef = useRef(null);
   const resumeTimer = useRef(null);
   const hoverRef = useRef(false);
-  const dotsMesh = useRef(null);
   const onInstanceRef = useRef(onInstance);
   onInstanceRef.current = onInstance;
 
@@ -340,8 +299,6 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   const pinElements = useRef(new Map());
 
   const dc = useDcTheme();
-  const dotColorRef = useRef(dc.dot);
-  dotColorRef.current = dc.dot;
   // Persona accents come from the shared --dc-* palette: developer = accent,
   // student = secondary accent (forest-gold) or sage — identical on / and /dashboard.
   const accent = persona === 'developer' ? dc.accent : dc.accent2;
@@ -414,27 +371,13 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     };
   }, []);
 
-  // re-tint the decorative land dots when the palette/theme flips
-  useEffect(() => {
-    try { dotsMesh.current?.material?.color?.set?.(dc.dot); } catch { /* not mounted */ }
-  }, [dc.dot]);
-
-  // cleanup instanced dots mesh on unmount
-  useEffect(() => () => {
-    const mesh = dotsMesh.current;
-    if (mesh) {
-      mesh.parent?.remove(mesh);
-      mesh.geometry?.dispose();
-      mesh.material?.dispose();
-    }
-  }, []);
-
-  const onGlobeReady = useCallback((g) => {
+  const onGlobeReady = useCallback(() => {
+    // globe.gl fires onGlobeReady with NO argument — the instance comes from
+    // the React ref, which is already populated by mount time.
+    const g = globeEl.current;
     if (!g || typeof g.pointOfView !== 'function') return;
-    globeEl.current = g;
     try { onInstanceRef.current?.(g); } catch { /* host callback must never break the globe */ }
     try { g.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); } catch { /* renderer not ready */ }
-    try { dotsMesh.current?.material?.color?.set?.(dotColorRef.current); } catch { /* dots not mounted yet */ }
     try {
       const controls = g.controls?.();
       if (controls) {
@@ -448,7 +391,6 @@ const DottedGlobe = forwardRef(function DottedGlobe({
         });
       }
     } catch { /* controls unavailable on this renderer */ }
-    try { dotsMesh.current = addLandDots(g, dotColorRef.current) || dotsMesh.current; } catch { /* dots are decorative */ }
   }, [applyAutoRotate]);
 
   // latest data for imperative handlers (synced post-render, no render-time ref reads)
@@ -578,16 +520,21 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   });
 
   const costRange = useMemo(() => {
-    const valid = rankings.filter((c) => c.avg_tuition_usd && c.avg_student_rent_usd);
-    const costs = valid.map((c) => c.avg_tuition_usd + c.avg_student_rent_usd * 12);
+    const costs = rankings
+      .map((c) => Number(c.avg_tuition_usd) + Number(c.avg_student_rent_usd) * 12)
+      .filter(Number.isFinite);
     return costs.length ? { min: Math.min(...costs), max: Math.max(...costs) } : null;
   }, [rankings]);
 
   const countryScore = useCallback((data) => {
     if (!data) return null;
     if (persona === 'developer') return scoreValue(data);
-    if (!data.avg_tuition_usd || !data.avg_student_rent_usd || !costRange) return null;
-    const cost = data.avg_tuition_usd + data.avg_student_rent_usd * 12;
+    // Number() coercion + finite guard — a NaN score would otherwise produce
+    // rgba(NaN,NaN,NaN,1), which Three.js can't parse (falls back to white).
+    const tuition = Number(data.avg_tuition_usd);
+    const rent = Number(data.avg_student_rent_usd);
+    if (!Number.isFinite(tuition) || !Number.isFinite(rent) || !costRange) return null;
+    const cost = tuition + rent * 12;
     return costRange.max === costRange.min
       ? 100
       : ((costRange.max - cost) / (costRange.max - costRange.min)) * 100;
@@ -596,22 +543,27 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   const accentRgb = useMemo(() => hexToRgb(accent), [accent]);
 
   const capColorForData = useCallback((data) => {
-    if (!data) return dc.capRgba;
-    const score = countryScore(data);
-    let [r, g, b] = dc.deepRgb;
-    if (score != null) {
-      const t = Math.max(0, Math.min(1, score / 100));
-      r = lerp(16, accentRgb.r, t);
-      g = lerp(22, accentRgb.g, t);
-      b = lerp(34, accentRgb.b, t);
+    // Every country gets the muted landmass fill so continents read against
+    // the sphere; scored/matched countries lerp toward the accent on top.
+    let [r, g, b] = dc.landRgb;
+    if (data) {
+      const score = countryScore(data);
+      if (score != null && Number.isFinite(score)) {
+        const t = Math.max(0, Math.min(1, score / 100));
+        r = lerp(r, accentRgb.r, t);
+        g = lerp(g, accentRgb.g, t);
+        b = lerp(b, accentRgb.b, t);
+      }
+      if (matchedKeys.has(norm(data.name))) {
+        r = lerp(r, accentRgb.r, 0.4);
+        g = lerp(g, accentRgb.g, 0.4);
+        b = lerp(b, accentRgb.b, 0.4);
+      }
     }
-    if (matchedKeys.has(norm(data.name))) {
-      r = lerp(r, accentRgb.r, 0.4);
-      g = lerp(g, accentRgb.g, 0.4);
-      b = lerp(b, accentRgb.b, 0.4);
-    }
+    // Belt-and-braces: never emit an unparseable color string.
+    if (![r, g, b].every(Number.isFinite)) [r, g, b] = dc.landRgb;
     return `rgba(${r},${g},${b},1)`;
-  }, [countryScore, accentRgb, matchedKeys, dc.capRgba, dc.deepRgb]);
+  }, [countryScore, accentRgb, matchedKeys, dc.landRgb]);
 
   // Precompute every country's cap color once — accessors become map.get()
   const capColorMap = useMemo(() => {
@@ -716,14 +668,16 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   const polygonCapColor = useCallback((f) => {
     const k = norm(f.properties?.name || '');
     if (k === selectedGeoKey) return selectedCapColor;
-    return capColorMap.get(k) || dc.capRgba;
-  }, [capColorMap, selectedGeoKey, selectedCapColor, dc.capRgba]);
+    return capColorMap.get(k) || dc.landRgba;
+  }, [capColorMap, selectedGeoKey, selectedCapColor, dc.landRgba]);
 
   const polygonStrokeColor = useCallback((f) => {
     const k = norm(f.properties?.name || '');
     if (k === selectedGeoKey) return accent;
-    if (hoveredKey === k) return 'rgba(255,255,255,0.45)';
-    return geoLookup.byGeoKey.get(k)?.data ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.07)';
+    // Accent-tinted strokes stay visible in dark AND light themes (plain
+    // white disappears against light-theme landmasses).
+    if (hoveredKey === k) return hexToRgba(accent, 0.6);
+    return geoLookup.byGeoKey.get(k)?.data ? hexToRgba(accent, 0.22) : hexToRgba(accent, 0.1);
   }, [geoLookup, selectedGeoKey, hoveredKey, accent]);
 
   const polygonLabel = useCallback((f) => {
@@ -784,6 +738,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
+      {viewport.w > 0 && viewport.h > 0 && (
       <GlobeView
         ref={globeEl}
         polygonCapColor={polygonCapColor}
@@ -801,9 +756,10 @@ const DottedGlobe = forwardRef(function DottedGlobe({
         globeMaterial={globeMaterial}
         backgroundColor="rgba(0,0,0,0)"
         polygonSideColor={dc.deep}
-        width={viewport.w || undefined}
-        height={viewport.h || undefined}
+        width={viewport.w}
+        height={viewport.h}
       />
+      )}
 
       {selectedUni && (
         <UniCard
@@ -868,9 +824,18 @@ const DottedGlobe = forwardRef(function DottedGlobe({
             <span>{matchedCountries.length} MATCHED</span>
             {showUnis && <span>{pinUnis.length} UNIVERSITIES</span>}
           </div>
+        </>
+      )}
 
-          {drawerCountry && (
+      {drawerCountry && (
             <aside className="intelligence-drawer">
+              <button
+                type="button"
+                className="drawer-back"
+                onClick={() => { setDrawerCountry(null); setSelectedGeoKey(null); }}
+              >
+                <ArrowLeft size={13} /> All countries
+              </button>
               <div className="drawer-head">
                 <div>
                   <span>{drawerCountry.abbreviation || '—'}</span>
@@ -923,8 +888,6 @@ const DottedGlobe = forwardRef(function DottedGlobe({
               )}
             </aside>
           )}
-        </>
-      )}
     </div>
   );
 });

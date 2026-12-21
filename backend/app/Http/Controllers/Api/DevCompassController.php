@@ -77,7 +77,10 @@ class DevCompassController extends Controller
         return [
             'status' => 'success',
             'total_countries' => $ranked->count(),
-            'data' => $ranked,
+            // ->all() is load-bearing: the payload is Cache::remember'd and
+            // PHP-serialized. Caching a Collection unserializes as
+            // __PHP_Incomplete_Class_Name when allowed_classes is restricted.
+            'data' => $ranked->all(),
         ];
     }
 

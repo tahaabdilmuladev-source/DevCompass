@@ -448,7 +448,7 @@ export default function Landing() {
               )}
               {topCountry && (
                 <div className="floating-signal">
-                  <span>{persona === 'developer' ? 'Top match' : 'Top affordable hub'}</span>
+                  <span>{prefs?.calibratedAt ? 'Your match' : persona === 'developer' ? 'Top match' : 'Top affordable hub'}</span>
                   <strong>{topCountry.name}</strong>
                   <b>{persona === 'developer'
                     ? `${topCountry.dev_purchasing_power_score}/100`

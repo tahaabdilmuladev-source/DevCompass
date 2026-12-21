@@ -173,6 +173,11 @@ svg path:active,
 .dotted-globe { position:relative; width:100%; height:100%; min-height:420px; overflow:hidden; }
 .dotted-globe.compact { min-height:0; }
 .dotted-globe canvas { display:block; }
+/* three-render-objects wraps the canvas in .scene-container — keep it block-
+   level with zero line-height/font-size so no inline-descender strut seams
+   the bottom edge of the globe (visible as a horizontal line in both themes). */
+.dotted-globe .scene-container { display:block; width:100%; height:100%; font-size:0; line-height:0; }
+.dotted-globe .scene-container canvas { display:block; width:100%; height:100%; }
 .nav-cta.ghost { background:transparent; border:1px solid var(--line); color:var(--text); box-shadow:none; }
 .nav-cta.ghost:hover { border-color:color-mix(in srgb, var(--blue) 40%, transparent); color:var(--text); }
 .hero-orb-wrap .dotted-globe { height:620px; }

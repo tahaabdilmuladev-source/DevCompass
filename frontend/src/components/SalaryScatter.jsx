@@ -9,10 +9,13 @@ import { fmtNum, fmtUSD } from '../utils/format';
 const AXIS_TICK = { fill: 'var(--dc-muted)', fontSize: 11, fontFamily: 'var(--mono)' };
 const GRID_STROKE = 'color-mix(in srgb, var(--dc-fg) 8%, transparent)';
 const DOT_STROKE = 'var(--dc-bg)';
+// Fixed hues for mid/low tiers — --amber aliases --dc-accent (identical to
+// --blue) and --dc-muted is grey, so token aliases produced three lavender/
+// grey variants. These read distinctly on both dark and light canvases.
 const TIER_COLORS = {
   high: 'var(--blue)',
-  mid: 'var(--amber, var(--dc-accent))',
-  low: 'var(--dc-muted)',
+  mid: '#e8a33d',
+  low: '#2fb3a3',
 };
 
 const ChartTooltip = ({ active, payload }) => {
@@ -86,7 +89,7 @@ export default function SalaryScatter({ countries = [] }) {
     <div className="salary-scatter">
       <div className="salary-scatter-chart">
         <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 16, right: 24, bottom: 34, left: 4 }}>
+          <ScatterChart margin={{ top: 20, right: 24, bottom: 34, left: 8 }}>
             <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 6" vertical={false} />
             <XAxis
               type="number" dataKey="cost_of_living_index" name="Cost of living"
@@ -98,11 +101,11 @@ export default function SalaryScatter({ countries = [] }) {
             />
             <YAxis
               type="number" dataKey="avg_salary_usd" name="Average salary"
-              tick={AXIS_TICK} tickLine={false} axisLine={false} width={72}
-              allowDecimals={false} tickCount={6} tickMargin={4}
+              tick={AXIS_TICK} tickLine={false} axisLine={false} width={88}
+              allowDecimals={false} tickCount={6} tickMargin={6} minTickGap={26}
               domain={[0, 'dataMax + 8000']}
               tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
-              label={{ value: 'Average salary (USD/yr)', angle: -90, position: 'insideLeft', fill: 'var(--dc-muted)', fontSize: 10, fontFamily: 'var(--mono)' }}
+              label={{ value: 'Average salary (USD/yr)', angle: -90, position: 'insideLeft', offset: 10, fill: 'var(--dc-muted)', fontSize: 10, fontFamily: 'var(--mono)' }}
             />
             <ZAxis
               type="number" dataKey="developer_count" range={[40, 380]}
@@ -125,7 +128,7 @@ export default function SalaryScatter({ countries = [] }) {
         </ResponsiveContainer>
       </div>
       <div className="salary-legend" aria-hidden="true">
-        <span className="salary-legend-item"><i style={{ background: TIER_COLORS.high }} />PP ≥ {tHigh}</span>
+        <span className="salary-legend-item"><i style={{ background: TIER_COLORS.high }} />Purchasing Power (PP) ≥ {tHigh}</span>
         <span className="salary-legend-item"><i style={{ background: TIER_COLORS.mid }} />PP {tMid}–{tHigh}</span>
         <span className="salary-legend-item"><i style={{ background: TIER_COLORS.low }} />PP &lt; {tMid}</span>
       </div>

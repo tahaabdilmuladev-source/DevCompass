@@ -446,7 +446,7 @@ export default function Dashboard() {
                           </>
                         ) : (
                           <>
-                            <td>{country.developer_count}</td>
+                            <td>{fmtNum(country.developer_count)}</td>
                             <td className="green">{fmtUSD(country.avg_salary_usd)}</td>
                             <td>{country.cost_of_living_index}</td>
                             <td className="dash-score-cell">{Math.round(country.dev_purchasing_power_score ?? 0)}</td>

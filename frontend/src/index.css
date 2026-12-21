@@ -221,9 +221,9 @@ svg path:active,
 .cal-next:hover { background:var(--blue); }
 
 /* ---------- university pins ---------- */
-.uni-pin { position:relative; display:grid; place-items:center; cursor:pointer; contain:layout; }
+.uni-pin { position:relative; display:grid; place-items:center; cursor:pointer; contain:layout; width:32px; height:32px; }
 .uni-pin-core { width:8px; height:8px; border-radius:50%; background:var(--pin,#FF2D55); box-shadow:0 0 8px var(--pin,#FF2D55), 0 0 16px rgba(255,45,85,.5); }
-.uni-pin-pulse { position:absolute; width:8px; height:8px; border-radius:50%; background:transparent; border:1.2px solid rgba(255,45,85,.65); pointer-events:none; }
+.uni-pin-pulse { position:absolute; top:50%; left:50%; translate:-50% -50%; width:8px; height:8px; border-radius:50%; background:transparent; border:1.2px solid rgba(255,45,85,.65); pointer-events:none; }
 .uni-pin:hover .uni-pin-pulse, .uni-pin.open .uni-pin-pulse { animation:uni-pulse 2.4s ease-out infinite; }
 .uni-pin.open .uni-pin-core { transform:scale(1.5); box-shadow:0 0 10px var(--pin,#FF2D55), 0 0 22px rgba(255,45,85,.8), 0 0 0 3px rgba(255,45,85,.25); }
 @keyframes uni-pulse {
@@ -250,7 +250,21 @@ svg path:active,
 .scholar-yes { color:var(--emerald) !important; }
 .scholar-no { color:var(--amber) !important; }
 .uni-save { width:100%; height:32px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:8px; background:color-mix(in srgb, var(--blue) 14%, transparent); border:1px solid color-mix(in srgb, var(--blue) 35%, transparent); color:var(--blue); font-size:11.5px; font-weight:600; }
-.uni-save.saved { background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.4); color:var(--emerald); }
+.uni-save.saved { background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.4); color:var(--emerald); animation:uni-save-pulse .45s ease-out; }
+@keyframes uni-save-pulse {
+  0% { transform:scale(1); }
+  40% { transform:scale(1.045); }
+  100% { transform:scale(1); }
+}
+
+/* icon crossfade — keyed remount plays a quick fade/scale on swap */
+.dc-icon-swap { animation:dc-icon-in .22s ease-out; }
+@keyframes dc-icon-in {
+  from { opacity:0; transform:scale(.5) rotate(-14deg); }
+  to { opacity:1; transform:none; }
+}
+.dc-theme-toggle svg, .code-head button svg { display:block; }
+.code-head button { display:inline-flex; align-items:center; gap:5px; }
 
 /* ---------- badges ---------- */
 .drawer-badges { display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap; }
@@ -459,8 +473,13 @@ svg path:active,
 .dash-target-meta { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
 .dash-target-side { display:flex; align-items:center; gap:16px; }
 .dash-target-price { font-family:var(--mono); font-size:13px; color:var(--emerald); }
-.dash-link { background:none; border:0; color:var(--blue); font-size:12px; font-weight:600; padding:0; }
+.dash-link { background:none; border:0; color:var(--blue); font-size:12px; font-weight:600; padding:6px 4px; margin:-6px -4px; display:inline-flex; align-items:center; min-height:32px; }
 .dash-link:hover { color:var(--blue); }
+/* light-mode contrast: emerald/red accents need deeper values on pale bg */
+html[data-theme="light"] .dash-target-price { color:#0b7a44; }
+html[data-theme="light"] .dash-table td.green { color:#0b7a44; }
+html[data-theme="light"] .dash-remove { color:#c0392b; }
+html[data-theme="light"] .dash-remove:hover { color:#a93226; }
 
 /* leaderboard table */
 .dash-table-wrap { overflow-x:auto; }

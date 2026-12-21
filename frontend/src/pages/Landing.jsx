@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Globe2, Menu, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Globe2, Menu, Sparkles, X } from 'lucide-react';
 
 // Lazy-load the WebGL globe so three.js stays out of the initial bundle path
 const DottedGlobe = lazy(() => import('../components/DottedGlobe'));
@@ -146,14 +146,34 @@ export default function Landing() {
         if (!cancelled) setLiveStatus((prev) => ({ ...prev, live: false }));
       });
 
-    // First-visit smart calibration
-    let timer = null;
-    if (!loadPreferences()) {
-      timer = setTimeout(() => { if (!cancelled) setCalOpen(true); }, 900);
-    }
-    return () => { cancelled = true; if (timer) clearTimeout(timer); };
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // First-visit smart calibration — deferred until the intro splash fully
+  // finishes so the modal never pops over the video/reveal transition.
+  const calPrompted = useRef(false);
+  useEffect(() => {
+    if (calPrompted.current || introPhase !== 'done') return;
+    calPrompted.current = true;
+    if (loadPreferences()) return;
+    const t = setTimeout(() => setCalOpen(true), 900);
+    return () => clearTimeout(t);
+  }, [introPhase]);
+
+  // "P" persona toggle — the keyboard hint advertises it, so it must work.
+  // Ignored while typing or while any modal/drawer is open.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (calOpen || menuOpen || aiMatches) return;
+      setPersona((p) => (p === 'developer' ? 'student' : 'developer'));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [calOpen, menuOpen, aiMatches]);
 
   // Mount the ambient arrival canvas once; it is decorative only — the
   // lazy DottedGlobe remains the interactive data visualization.
@@ -569,7 +589,10 @@ export default function Landing() {
             <div className="persona-visual"><Sparkles size={18} /><span>Developer / Student</span></div>
           </div>
           <div className="bento-card code-card">
-            <div className="code-head"><span><i /> <i /> <i /></span><button onClick={() => { navigator.clipboard?.writeText('GET /api/landing'); setCopiedApi(true); setTimeout(() => setCopiedApi(false), 1500); }}>{copiedApi ? 'Copied' : 'Copy'}</button></div>
+            <div className="code-head"><span><i /> <i /> <i /></span><button onClick={() => {
+              const snippet = `GET /api/rankings\n{\n  "name": "${rankings[0]?.name ?? '…'}",\n  "score": ${rankings[0] ? Number(rankings[0].dev_purchasing_power_score).toFixed(2) : '…'}\n}`;
+              navigator.clipboard?.writeText(snippet); setCopiedApi(true); setTimeout(() => setCopiedApi(false), 1500);
+            }}>{copiedApi ? <Check key="ok" size={13} className="dc-icon-swap" /> : <Copy key="copy" size={13} className="dc-icon-swap" />} {copiedApi ? 'Copied' : 'Copy'}</button></div>
             <pre><code><b>GET</b> /api/rankings <em>200 OK</em>{'\n'}{'{'}{'\n'}  <span>"name"</span>: "{rankings[0]?.name ?? '…'}",{'\n'}  <span>"score"</span>: {rankings[0] ? Number(rankings[0].dev_purchasing_power_score).toFixed(2) : '…'}{'\n'}{'}'}</code></pre>
           </div>
         </section>

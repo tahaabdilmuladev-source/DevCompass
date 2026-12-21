@@ -107,7 +107,9 @@ export default function ThemeToggle({ onThemeChange, className = '' }) {
       aria-pressed={theme === 'light'}
       title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
     >
-      {theme === 'light' ? <Sun size={16} /> : <Moon size={16} />}
+      {theme === 'light'
+        ? <Sun key="sun" size={16} className="dc-icon-swap" />
+        : <Moon key="moon" size={16} className="dc-icon-swap" />}
     </button>
   );
 }

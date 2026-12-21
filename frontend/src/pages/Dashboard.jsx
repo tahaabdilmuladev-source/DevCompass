@@ -304,7 +304,7 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <button onClick={openCalibration} className="dash-btn dash-btn-primary">
-                  <SlidersHorizontal size={14} /> Find Best Choices for Me
+                  <SlidersHorizontal size={14} /> Calibrate preferences
                 </button>
               </div>
               <div className="matchroom-grid">
@@ -330,8 +330,8 @@ export default function Dashboard() {
                   ) : (
                     <div className="matchroom-empty">
                       <Sparkles size={22} />
-                      <p>Calibrate your profile, then hit <b>Find Best Choices for Me</b> to see your top 3 AI matches here.</p>
-                      <button onClick={runAiMatch} className="matchroom-cta">✦ AI Match Me</button>
+                      <p>Calibrate your preferences above, then run AI matching to see your top 3 matches here.</p>
+                      <button onClick={runAiMatch} className="matchroom-cta">✦ Get AI matches</button>
                     </div>
                   )}
                 </div>

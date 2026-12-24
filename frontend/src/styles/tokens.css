@@ -17,6 +17,12 @@
   --dc-ink-dark: #150B2B;
   --dc-ink-light: #F5F2FF;
 
+  /* Semantic status colors — danger/success resolve per theme & palette */
+  --dc-danger: #f87171;
+  --dc-danger-strong: #fca5a5;
+  --dc-success: var(--dc-accent-2);
+  --dc-warning: #fbbf24;
+
   /* Typography & motion tokens */
   --dc-font-disp: "Instrument Serif", Georgia, serif;
   --dc-font-sans: "Inter Tight", system-ui, -apple-system, sans-serif;
@@ -38,6 +44,10 @@ html[data-theme="light"] {
   --dc-deep: color-mix(in srgb, #6C44D9 14%, #F5F2FF);
   --dc-ink-dark: #150B2B;
   --dc-ink-light: #F5F2FF;
+  --dc-danger: #c0392b;
+  --dc-danger-strong: #a93226;
+  --dc-success: #0b7a44;
+  --dc-warning: #b45309;
   color-scheme: light;
 }
 
@@ -55,6 +65,10 @@ html[data-palette="forest-gold"] {
   --dc-sage: #65745A;
   --dc-ink-dark: #17251F;
   --dc-ink-light: #F1EBDD;
+  --dc-danger: #bd6a4f;
+  --dc-danger-strong: #d98d70;
+  --dc-success: var(--dc-accent-2);
+  --dc-warning: #b98d3f;
 }
 
 html[data-palette="forest-gold"][data-theme="light"] {
@@ -69,6 +83,10 @@ html[data-palette="forest-gold"][data-theme="light"] {
   --dc-sage: #65745A;
   --dc-ink-dark: #17251F;
   --dc-ink-light: #F1EBDD;
+  --dc-danger: #8f4a34;
+  --dc-danger-strong: #6f3524;
+  --dc-success: #5c6e4e;
+  --dc-warning: #8a6420;
 }
 
 /* View Transition ink-bleed wipe */

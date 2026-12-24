@@ -6,6 +6,7 @@ import Landing from './pages/Landing';
 import Admin from './pages/Admin';
 import Info from './pages/Info';
 import NotFound from './pages/NotFound';
+import ErrorBoundary from './components/ErrorBoundary';
 import { getStoredUser, isAuthenticated } from './services/api';
 
 function RequireAuth({ children }) {
@@ -24,6 +25,7 @@ function RedirectIfAuthed({ children }) {
 function App() {
   return (
     <Router>
+      <ErrorBoundary>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<RedirectIfAuthed><Auth /></RedirectIfAuthed>} />
@@ -36,10 +38,12 @@ function App() {
         <Route path="/about" element={<Info kind="about" />} />
         <Route path="/contact" element={<Info kind="contact" />} />
         <Route path="/privacy" element={<Info kind="privacy" />} />
+        <Route path="/terms" element={<Info kind="terms" />} />
 
         {/* 404 fallback */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </ErrorBoundary>
     </Router>
   );
 }

@@ -25,6 +25,14 @@ const COPY = {
       'Survey and tuition data is aggregated public data — we never store individual respondent records. You can delete your account and all saved targets at any time from the dashboard.',
     ],
   },
+  terms: {
+    title: 'Terms of Service',
+    body: [
+      'DevCompass provides aggregated relocation and affordability insights built from public datasets (developer surveys, cost-of-living indices, tuition figures). Rankings and AI-generated summaries are informational only — they are not financial, immigration, or educational advice.',
+      'AI match output is a suggestion engine: always verify tuition, visa, and salary figures with the university or employer before making decisions. Do not submit unlawful, infringing, or misleading content through calibration preferences or saved targets.',
+      'Accounts are personal — keep your Sanctum session private and do not share access. We may suspend accounts that abuse the API rate limits or attempt to scrape or overload the service. The service is provided "as is" without warranties; to the extent permitted by law, liability is limited to the amount you paid (currently none — DevCompass is free).',
+    ],
+  },
 };
 
 export default function Info({ kind }) {

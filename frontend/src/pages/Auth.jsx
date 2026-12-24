@@ -120,6 +120,7 @@ export default function Auth() {
             <button
               type="button"
               className={persona === 'developer' ? 'active dev' : ''}
+              aria-pressed={persona === 'developer'}
               onClick={() => setPersona('developer')}
             >
               <Code2 size={16} />
@@ -128,6 +129,7 @@ export default function Auth() {
             <button
               type="button"
               className={persona === 'student' ? 'active stu' : ''}
+              aria-pressed={persona === 'student'}
               onClick={() => setPersona('student')}
             >
               <GraduationCap size={16} />

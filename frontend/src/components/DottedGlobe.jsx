@@ -2,7 +2,7 @@ import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, u
 import { Link } from 'react-router-dom';
 import Globe from 'react-globe.gl';
 import * as THREE from 'three';
-import { Search, X, BadgeCheck, Sparkles, ArrowLeft } from 'lucide-react';
+import { Search, X, BadgeCheck, Sparkles, ArrowLeft, Bookmark, Check } from 'lucide-react';
 import { TECH_CORRIDORS, MOCK_COUNTRIES } from '../data/mockData';
 import { GEO_FEATURES } from '../data/geo';
 import { applyPreferences, DEFAULT_PREFS, loadPreferences } from '../utils/matching';
@@ -186,7 +186,7 @@ function UniCard({ uni, onClose, onSaved, onAnalyze }) {
         <div><span>Scholarships</span><b className={uni.scholarship ? 'scholar-yes' : 'scholar-no'}>{uni.scholarship ? 'Available' : 'Limited'}</b></div>
       </div>
       <button className={`uni-save ${saved ? 'saved' : ''}`} onClick={saved ? unsaveTarget : saveTarget}>
-        🔖 {saved ? 'Saved — tap to remove' : 'Save Target'}
+        <Bookmark size={13} /> {saved ? 'Saved — tap to remove' : 'Save Target'}
       </button>
       {onAnalyze && (
         <button className="uni-analyze" onClick={onAnalyze}>
@@ -785,7 +785,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
 
       {savedToast && (
         <div className="save-toast" role="status">
-          <span>✓ Saved</span>
+          <span><Check size={13} /> Saved</span>
           <Link to="/dashboard">View in Dashboard →</Link>
         </div>
       )}

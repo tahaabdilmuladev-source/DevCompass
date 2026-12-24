@@ -57,4 +57,21 @@ npm install
 npm run dev                  # http://localhost:5173 (proxies /api → :8000)
 ```
 
-Optional env flags: `TRUSTED_PROXIES` (backend, comma-separated proxy IPs for correct client-IP rate limiting) and `VITE_ALLOWED_HOSTS` (frontend, comma-separated dev-server hostnames for tunnels).
+Optional env flags: `TRUSTED_PROXIES` (backend, comma-separated proxy IPs for correct client-IP rate limiting) and `VITE_ALLOWED_HOSTS` (frontend, comma-separated dev-server hostnames for tunnels). Set `GEMINI_API_KEY` in `backend/.env` to enable live AI analysis — without it the endpoints gracefully fall back to the data engine.
+
+## ✅ Verification
+
+```bash
+# Backend tests (SQLite in-memory — no MySQL needed)
+cd backend
+php artisan test            # feature + unit suite incl. SecurityTest
+composer audit              # dependency vulnerability check
+
+# Frontend checks
+cd frontend
+npm run lint                # oxlint
+npm run build               # production bundle → dist/
+npm audit                   # dependency vulnerability check
+```
+
+Protected API routes require a Sanctum bearer token (`/api/auth/login` → token in `Authorization: Bearer …`); `/api/admin/*` additionally requires the `is_admin` flag. Auth, register, and AI endpoints are rate-limited (see `AppServiceProvider`).

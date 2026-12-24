@@ -196,6 +196,14 @@ export default function Landing() {
     return () => window.removeEventListener('keydown', onKey);
   }, [calOpen, menuOpen, aiMatches]);
 
+  // Escape closes the mobile drawer
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   // Mount the ambient arrival canvas once; it is decorative only — the
   // lazy DottedGlobe remains the interactive data visualization.
   useEffect(() => {
@@ -462,7 +470,7 @@ export default function Landing() {
           <div className="noise" />
           <div className="hero-grid">
             <div className="hero-copy dc-ejectable">
-              <div className="eyebrow"><span className="status-dot" /> Live survey data <span className="mono">n ≥ 30 per country</span></div>
+              <div className="eyebrow"><span className="status-dot" /> {liveStatus.live ? 'Live survey data' : 'Sample dataset'} <span className="mono">n ≥ 30 per country</span></div>
               <h1>Global tech<br />purchasing power,<br /><span>decoded.</span></h1>
               <p>Compare real developer wealth, student affordability, and the places where your money goes further.</p>
               <div className="hero-actions">
@@ -671,6 +679,7 @@ export default function Landing() {
           <Link to="/about">About</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
         </nav>
         <span>Built with React, Vite, Laravel & MySQL</span>
         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top ↑</button>

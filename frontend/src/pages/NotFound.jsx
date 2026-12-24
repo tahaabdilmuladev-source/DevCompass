@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, ArrowRight } from 'lucide-react';
+import { Globe2, ArrowRight } from 'lucide-react';
 import { isAuthenticated } from '../services/api';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -10,7 +10,7 @@ export default function NotFound() {
     <div className="nf-shell">
       <div className="nf-theme"><ThemeToggle /></div>
       <div className="nf-card">
-        <span className="nf-mark"><Compass size={26} /></span>
+        <span className="nf-mark"><Globe2 size={26} /></span>
         <p className="nf-code mono">404</p>
         <h1>Off the map.</h1>
         <p>This coordinate doesn't exist in our dataset — but your next destination might.</p>

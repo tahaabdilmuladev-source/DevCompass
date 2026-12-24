@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, ArrowRight, ArrowLeft, Code2, GraduationCap, Check } from 'lucide-react';
 import { savePreferences } from '../utils/matching';
 
@@ -130,6 +130,17 @@ const toCompatiblePrefs = (draft) => ({
 export default function CalibrationModal({ open, onClose, onApply, initialPersona, lockPersona = false }) {
   const [step, setStep] = useState(0); // 0 = path picker (unlocked only), 1..N = persona groups
   const [draft, setDraft] = useState({ ...DEFAULT_DRAFT, path: initialPersona || 'developer' });
+  const modalRef = useRef(null);
+
+  // Escape dismisses; focus moves into the dialog on open so Tab order starts
+  // inside the modal instead of behind the overlay.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    document.addEventListener('keydown', onKey);
+    modalRef.current?.focus();
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -167,7 +178,7 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
 
   return (
     <div className="cal-overlay" role="dialog" aria-modal="true">
-      <div className="cal-modal cal-modal-wide">
+      <div className="cal-modal cal-modal-wide" ref={modalRef} tabIndex={-1}>
         <button className="cal-close" onClick={skip} aria-label="Skip calibration"><X size={16} /></button>
 
         <div className="cal-progress">
@@ -181,6 +192,7 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
           <div className="cal-options two">
             <button
               className={`cal-option ${draft.path === 'developer' ? 'active dev' : ''}`}
+              aria-pressed={draft.path === 'developer'}
               onClick={() => { set({ path: 'developer' }); setStep(0); }}
             >
               <Code2 size={26} />
@@ -189,6 +201,7 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
             </button>
             <button
               className={`cal-option ${draft.path === 'student' ? 'active stu' : ''}`}
+              aria-pressed={draft.path === 'student'}
               onClick={() => { set({ path: 'student' }); setStep(0); }}
             >
               <GraduationCap size={26} />
@@ -212,6 +225,7 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
                       <button
                         key={label}
                         className={`chip ${active ? 'active' : ''}`}
+                        aria-pressed={active}
                         onClick={() => set({ [field.key]: value })}
                       >
                         {label}

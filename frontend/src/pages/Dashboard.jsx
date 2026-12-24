@@ -347,7 +347,7 @@ export default function Dashboard() {
                     <div className="matchroom-empty">
                       <Sparkles size={22} />
                       <p>Calibrate your preferences above, then run AI matching to see your top 3 matches here.</p>
-                      <button onClick={runAiMatch} className="matchroom-cta">✦ Get AI matches</button>
+                      <button onClick={runAiMatch} className="matchroom-cta"><Sparkles size={14} /> Get AI matches</button>
                     </div>
                   )}
                 </div>

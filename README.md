@@ -44,11 +44,12 @@ DEVCAMPUS/
 ## ⚙️ Local Setup
 
 ```bash
-# Backend (requires PHP 8.3+ and Composer)
+# Backend (requires PHP 8.3+ and Composer; MySQL 8 recommended — sqlite also works)
 cd backend
 composer install
 cp .env.example .env && php artisan key:generate
-php artisan migrate --seed
+php artisan migrate --seed   # seeds 24 universities AND imports the 44,647-row
+                             # master survey CSV (data_pipeline/data/processed/)
 php artisan serve            # http://127.0.0.1:8000
 
 # Frontend (requires Node.js)

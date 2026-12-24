@@ -470,7 +470,7 @@ export default function Landing() {
           <div className="noise" />
           <div className="hero-grid">
             <div className="hero-copy dc-ejectable">
-              <div className="eyebrow"><span className="status-dot" /> {liveStatus.live ? 'Live survey data' : 'Sample dataset'} <span className="mono">n ≥ 30 per country</span></div>
+              <div className="eyebrow"><span className="status-dot" /> {liveStatus.live ? 'Stack Overflow survey data' : 'Sample dataset'} <span className="mono">n ≥ 30 per country</span></div>
               <h1>Global tech<br />purchasing power,<br /><span>decoded.</span></h1>
               <p>Compare real developer wealth, student affordability, and the places where your money goes further.</p>
               <div className="hero-actions">
@@ -579,7 +579,7 @@ export default function Landing() {
         <section className="map-section dc-ejectable" id="map">
           <div className="section-heading">
             <div>
-              <span className="section-kicker">Live country intelligence</span>
+              <span className="section-kicker">{liveStatus.live ? 'Live country intelligence' : 'Country intelligence'}</span>
               <h2>Where should you build next?</h2>
             </div>
             <div className="keyboard-hints">

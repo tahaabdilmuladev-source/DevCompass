@@ -236,6 +236,18 @@ export const deleteTarget = async (id) => {
 
 // ---- AI advisor ----
 
+// POST /api/ai/parse-cv — multipart upload; backend returns the extracted
+// profile plus `source` ('gemini' | 'fallback'). Throws on HTTP errors so the
+// caller can surface validation/parse failures.
+export const parseCv = async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await API.post('/ai/parse-cv', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+};
+
 const clientFallbackAnalysis = ({ country, persona, metrics = {}, university }) => {
     const num = (k) => (typeof metrics[k] === 'number' ? metrics[k] : null);
     let verdict = 'Balanced';

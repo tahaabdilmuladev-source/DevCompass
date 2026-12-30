@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ArrowRight, ArrowLeft, Code2, GraduationCap, Check } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, Code2, GraduationCap, Check, FileUp, Loader2, AlertCircle } from 'lucide-react';
 import { savePreferences } from '../utils/matching';
+import { parseCv } from '../services/api';
 
 // ---------- question definitions ----------
 // Each step renders one or more chip-fields. `key` is stored in the prefs object.
@@ -127,10 +128,53 @@ const toCompatiblePrefs = (draft) => ({
     : 'all',
 });
 
+// Map a parsed CV profile onto the Developer wizard's chip fields. Only keys
+// we can derive confidently are patched — everything else stays manual.
+const cvProfileToPrefs = (profile = {}) => {
+  const patch = {};
+
+  const edu = String(profile.education_level || '').toLowerCase();
+  if (edu) {
+    patch.diploma = /ph|doctor/.test(edu) || /master|msc|mba/.test(edu) ? "Master's / PhD"
+      : /bachelor|bsc|b\.?\s?tech|undergrad/.test(edu) ? "Bachelor's"
+      : /associate|technicien/.test(edu) ? 'Associate / Technicien'
+      : 'Self-taught / Bootcamp';
+  }
+
+  const stack = (profile.tech_stack || []).join(' ').toLowerCase();
+  if (stack.trim()) {
+    patch.stack = /ai|ml|machine|data|artificial|llm/.test(stack) ? 'AI / Data'
+      : /mobile|ios|android|flutter|react native/.test(stack) ? 'Mobile / Game'
+      : /cloud|devops|backend|aws|azure|gcp|docker|kubernetes|node/.test(stack) ? 'Backend / Cloud'
+      : 'Full-Stack';
+  }
+
+  const years = Number(profile.years_experience);
+  if (Number.isFinite(years) && profile.years_experience !== null) {
+    patch.salaryTarget = years >= 8 ? '$160k+'
+      : years >= 5 ? '$110k–$160k'
+      : years >= 2 ? '$70k–$110k'
+      : '$40k–$70k';
+  }
+
+  const regions = (profile.preferred_regions || []).join(' ').toLowerCase();
+  if (/europe/.test(regions)) patch.region = 'Europe';
+  else if (/north america|usa|u\.?s\.?a?|canada|united states/.test(regions)) patch.region = 'North America';
+  else if (/asia|apac|japan|singapore|australia|india/.test(regions)) patch.region = 'Asia-Pacific';
+
+  return patch;
+};
+
+const CV_MAX_BYTES = 2 * 1024 * 1024;
+
 export default function CalibrationModal({ open, onClose, onApply, initialPersona, lockPersona = false }) {
   const [step, setStep] = useState(0); // 0 = path picker (unlocked only), 1..N = persona groups
   const [draft, setDraft] = useState({ ...DEFAULT_DRAFT, path: initialPersona || 'developer' });
+  const [cvState, setCvState] = useState('idle'); // idle | parsing | done | error
+  const [cvError, setCvError] = useState('');
+  const [cvFallback, setCvFallback] = useState(false);
   const modalRef = useRef(null);
+  const cvInputRef = useRef(null);
 
   // Escape dismisses; focus moves into the dialog on open so Tab order starts
   // inside the modal instead of behind the overlay.
@@ -169,6 +213,37 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
     onApply?.(prefs);
     onClose?.();
     setStep(0);
+  };
+
+  const handleCvFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-picking the same file
+    if (!file) return;
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!['pdf', 'docx'].includes(ext)) {
+      setCvState('error');
+      setCvError('Please upload a PDF or DOCX file.');
+      return;
+    }
+    if (file.size > CV_MAX_BYTES) {
+      setCvState('error');
+      setCvError('File is over 2 MB — please upload a smaller CV.');
+      return;
+    }
+
+    setCvState('parsing');
+    setCvError('');
+    try {
+      const profile = await parseCv(file);
+      const patch = cvProfileToPrefs(profile);
+      if (Object.keys(patch).length) set({ ...patch });
+      setCvFallback(profile?.source === 'fallback');
+      setCvState('done');
+    } catch (err) {
+      setCvError(err?.response?.data?.message || 'Could not parse that file — try another or fill manually.');
+      setCvState('error');
+    }
   };
 
   const skip = () => submit(true);
@@ -213,6 +288,37 @@ export default function CalibrationModal({ open, onClose, onApply, initialPerson
 
         {cur > 0 && (
           <div className="cal-form">
+            {path === 'developer' && cur === 1 && (
+              <div className="cal-cv">
+                <input
+                  ref={cvInputRef}
+                  type="file"
+                  accept=".pdf,.docx"
+                  hidden
+                  onChange={handleCvFile}
+                />
+                <button
+                  type="button"
+                  className="cal-cv-btn"
+                  disabled={cvState === 'parsing'}
+                  onClick={() => cvInputRef.current?.click()}
+                >
+                  {cvState === 'parsing'
+                    ? <Loader2 size={15} className="spin" />
+                    : <FileUp size={15} />}
+                  {cvState === 'parsing' ? 'Scanning CV…' : 'Scan CV to prefill (PDF/DOCX, max 2 MB)'}
+                </button>
+                {cvState === 'done' && (
+                  <span className="cal-cv-badge"><Check size={12} /> Filled from CV — review before matching</span>
+                )}
+                {cvState === 'done' && cvFallback && (
+                  <span className="cal-cv-note">Parsed locally without AI — fields are best-effort.</span>
+                )}
+                {cvState === 'error' && (
+                  <span className="cal-cv-error"><AlertCircle size={12} /> {cvError}</span>
+                )}
+              </div>
+            )}
             {groups[cur - 1].fields.map((field) => (
               <label className="cal-field" key={field.key}>
                 <span>{field.label}</span>

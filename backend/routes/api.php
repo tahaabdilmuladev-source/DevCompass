@@ -23,6 +23,7 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
 Route::post('/ai/analyze', [AiController::class, 'analyze'])->middleware('throttle:ai');
 Route::post('/ai/recommend', [AiController::class, 'recommend'])->middleware('throttle:ai');
+Route::post('/ai/parse-cv', [AiController::class, 'parseCv'])->middleware(['auth:sanctum', 'throttle:ai']);
 
 Route::get('/rankings', [DevCompassController::class, 'getRankings'])->middleware('throttle:60,1');
 Route::get('/universities', [UniversityController::class, 'index'])->middleware('throttle:60,1');

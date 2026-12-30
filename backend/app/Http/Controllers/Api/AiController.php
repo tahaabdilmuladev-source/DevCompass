@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AnalyzeRequest;
+use App\Http\Requests\ParseCvRequest;
 use App\Http\Requests\RecommendRequest;
 use App\Models\Country;
 use App\Models\University;
+use App\Services\CvTextExtractor;
+use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -88,6 +91,35 @@ class AiController extends Controller
         }
 
         return response()->json($this->fallbackRecommend($persona, $prefs, $candidates));
+    }
+
+    // ---------- AI CV-scan prefill (Developer persona) ----------
+
+    /**
+     * Parse an uploaded CV (PDF/DOCX, ≤2 MB) into a calibration prefill.
+     * The file is read from the request temp path only — never stored.
+     */
+    public function parseCv(ParseCvRequest $request, GeminiService $gemini, CvTextExtractor $extractor): JsonResponse
+    {
+        $file = $request->file('file');
+
+        try {
+            $text = $extractor->extract($file);
+        } catch (\Throwable $e) {
+            Log::warning('CV text extraction failed', [
+                'error' => $e->getMessage(),
+                'file' => $file?->getClientOriginalName(),
+            ]);
+
+            return response()->json(['message' => 'Could not extract text from the uploaded file.'], 422);
+        }
+
+        if (trim($text) === '') {
+            return response()->json(['message' => 'No readable text found in the uploaded file.'], 422);
+        }
+
+        // PII is stripped before the text ever reaches the AI provider.
+        return response()->json($gemini->extractCvProfile($extractor->redactPii($text)));
     }
 
     private function studentCandidates(): array

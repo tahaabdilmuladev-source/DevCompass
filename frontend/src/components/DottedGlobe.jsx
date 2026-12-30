@@ -14,6 +14,199 @@ import AiAnalysis from './AiAnalysis';
 const EMPTY = [];
 const RENDERER_CONFIG = { antialias: false, powerPreference: 'high-performance' };
 
+// ---------- WebGL guard ----------
+
+// Probe once per page session: Safari/Sequoia Intel logs an unsuppressable
+// "WebGL: context lost." console error for every getContext attempt, so
+// StrictMode remounts must not re-probe. VITE_DISABLE_GLOBE='true' skips the
+// probe entirely for environments where WebGL is known-broken.
+let webglProbeResult = null;
+const supportsWebGL = () => {
+  if (webglProbeResult !== null) return webglProbeResult;
+  if (import.meta.env.VITE_DISABLE_GLOBE === 'true') {
+    webglProbeResult = false;
+    return false;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2')
+      || canvas.getContext('webgl')
+      || canvas.getContext('experimental-webgl');
+    if (!gl) {
+      webglProbeResult = false;
+      return false;
+    }
+    // Safari on Intel can hand back a live-looking context that is already
+    // lost or missing shader precision state — reject it before <Globe>
+    // mounts so we never enter the getShaderPrecisionFormat crash path.
+    const usable = !(typeof gl.isContextLost === 'function' && gl.isContextLost())
+      && Boolean(gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT));
+    // Return the probe context to the browser's context pool — a leaked
+    // probe counts against the ~16-context limit Safari enforces.
+    try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* extension unavailable */ }
+    webglProbeResult = usable;
+    return usable;
+  } catch {
+    webglProbeResult = false;
+    return false;
+  }
+};
+
+// Local error boundary scoped to the globe layer: a renderer crash (e.g.
+// getShaderPrecisionFormat on a lost/unsupported context) must never bubble
+// up to App's top-level ErrorBoundary and blank the whole page.
+class GlobeErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    console.warn('[DottedGlobe] globe render failed, showing fallback:', error);
+    this.props.onFailure?.();
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+// Lightweight 2D dotted-globe fallback: renders when WebGL is missing, the
+// probe failed, or the context died at runtime. Decorative + non-interactive
+// (parent .globe-fallback is pointer-events:none); the real <Globe> path is
+// untouched for healthy WebGL browsers.
+function GlobeFallback() {
+  const canvasRef = useRef(null);
+  const dc = useDcTheme();
+  const dcRef = useRef(dc);
+  useEffect(() => { dcRef.current = dc; }, [dc]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const TILT = 0.38;
+    const cosT = Math.cos(TILT);
+    const sinT = Math.sin(TILT);
+
+    // Fibonacci-sphere dots — same distribution family as arrivalGlobe.js
+    // but generated per-mount so the fallback stays self-contained.
+    const N = 1500;
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    const pts = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * (i + 0.5)) / N;
+      const r = Math.sqrt(1 - y * y);
+      const t = GA * i;
+      pts[i * 3] = Math.cos(t) * r;
+      pts[i * 3 + 1] = y;
+      pts[i * 3 + 2] = Math.sin(t) * r;
+    }
+
+    let W = 0;
+    let H = 0;
+    let raf = 0;
+    let rot = 0.6;
+    let last = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
+      canvas.width = Math.max(1, Math.round(W * dpr));
+      canvas.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    resize();
+
+    const draw = () => {
+      const { accent, deepRgb, surfaceRgb } = dcRef.current;
+      const accentRgb = [
+        parseInt(accent.slice(1, 3), 16) || surfaceRgb[0],
+        parseInt(accent.slice(3, 5), 16) || surfaceRgb[1],
+        parseInt(accent.slice(5, 7), 16) || surfaceRgb[2],
+      ];
+      ctx.clearRect(0, 0, W, H);
+      const cx = W / 2;
+      const cy = H / 2;
+      const R = Math.min(W, H) * 0.4;
+
+      // Sphere rim — faint deep→surface gradient edge for depth.
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${deepRgb[0]},${deepRgb[1]},${deepRgb[2]},0.55)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
+      for (let i = 0; i < N; i++) {
+        const x = pts[i * 3];
+        const y = pts[i * 3 + 1];
+        const z = pts[i * 3 + 2];
+        // rotate around Y, then tilt around X
+        const xr = x * cosR + z * sinR;
+        const zr = -x * sinR + z * cosR;
+        const yr = y * cosT - zr * sinT;
+        const depth = y * sinT + zr * cosT; // -1 back … +1 front
+        if (depth <= -0.15) continue;
+        const px = cx + xr * R;
+        const py = cy - yr * R;
+        const front = (depth + 1) / 2; // 0 back … 1 front
+        const alpha = 0.12 + front * 0.75;
+        const size = 0.7 + front * 1.1;
+        // front dots lean accent, back dots lean surface — keeps the
+        // dark-purple palette readable in both themes.
+        const mix = front;
+        const rC = Math.round(surfaceRgb[0] + (accentRgb[0] - surfaceRgb[0]) * mix);
+        const gC = Math.round(surfaceRgb[1] + (accentRgb[1] - surfaceRgb[1]) * mix);
+        const bC = Math.round(surfaceRgb[2] + (accentRgb[2] - surfaceRgb[2]) * mix);
+        ctx.fillStyle = `rgba(${rC},${gC},${bC},${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const frame = (now) => {
+      if (!last) last = now;
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      rot += dt * 0.12; // ~8s per revolution — calm, ambient speed
+      draw();
+      if (!reduced) raf = requestAnimationFrame(frame);
+    };
+
+    if (reduced) {
+      // Reduced motion: one static frame, no animation loop.
+      draw();
+    } else {
+      raf = requestAnimationFrame(frame);
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="globe-fallback" role="status">
+      <canvas ref={canvasRef} className="globe-fallback-canvas" aria-hidden="true" />
+      <span className="globe-fallback-label">2D preview — interactive globe unavailable on this device</span>
+    </div>
+  );
+}
+
 // ---------- helpers ----------
 
 const norm = (s = '') => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -297,6 +490,10 @@ const DottedGlobe = forwardRef(function DottedGlobe({
   const [hoveredKey, setHoveredKey] = useState(null);
   const pinCallbacks = useRef({});
   const pinElements = useRef(new Map());
+  // true once WebGL is known-missing or the context died — swaps <Globe>
+  // for a lightweight fallback instead of crashing the page.
+  const [webglDead, setWebglDead] = useState(() => !supportsWebGL());
+  const ctxCanvasRef = useRef(null);
 
   const dc = useDcTheme();
   // Persona accents come from the shared --dc-* palette: developer = accent,
@@ -371,6 +568,22 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     };
   }, []);
 
+  const onContextLost = useCallback(() => {
+    setWebglDead(true);
+  }, []);
+
+  // Detach the context-loss listener on unmount (the canvas itself dies with
+  // GlobeView, but be explicit for hot-reload / strict-mode double-mounts).
+  useEffect(() => () => {
+    const canvas = ctxCanvasRef.current;
+    if (canvas) canvas.removeEventListener('webglcontextlost', onContextLost);
+    ctxCanvasRef.current = null;
+  }, [onContextLost]);
+
+  const handleGlobeFailure = useCallback(() => {
+    setWebglDead(true);
+  }, []);
+
   const onGlobeReady = useCallback(() => {
     // globe.gl fires onGlobeReady with NO argument — the instance comes from
     // the React ref, which is already populated by mount time.
@@ -378,6 +591,16 @@ const DottedGlobe = forwardRef(function DottedGlobe({
     if (!g || typeof g.pointOfView !== 'function') return;
     try { onInstanceRef.current?.(g); } catch { /* host callback must never break the globe */ }
     try { g.renderer().setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); } catch { /* renderer not ready */ }
+    // Runtime context loss (GPU reset, Safari Intel quirks) → degrade to the
+    // fallback view instead of letting three.js throw inside <Globe>.
+    try {
+      const canvas = g.renderer?.().domElement;
+      if (canvas instanceof HTMLCanvasElement && ctxCanvasRef.current !== canvas) {
+        ctxCanvasRef.current?.removeEventListener('webglcontextlost', onContextLost);
+        ctxCanvasRef.current = canvas;
+        canvas.addEventListener('webglcontextlost', onContextLost);
+      }
+    } catch { /* renderer/canvas unavailable */ }
     try {
       const controls = g.controls?.();
       if (controls) {
@@ -391,7 +614,7 @@ const DottedGlobe = forwardRef(function DottedGlobe({
         });
       }
     } catch { /* controls unavailable on this renderer */ }
-  }, [applyAutoRotate]);
+  }, [applyAutoRotate, onContextLost]);
 
   // latest data for imperative handlers (synced post-render, no render-time ref reads)
   const liveData = useRef({ pinUnis: EMPTY, matchedCountries: EMPTY, rankings: EMPTY, universities: EMPTY, geoLookup: null });
@@ -738,7 +961,8 @@ const DottedGlobe = forwardRef(function DottedGlobe({
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
-      {viewport.w > 0 && viewport.h > 0 && (
+      {viewport.w > 0 && viewport.h > 0 && !webglDead && (
+      <GlobeErrorBoundary fallback={<GlobeFallback />} onFailure={handleGlobeFailure}>
       <GlobeView
         ref={globeEl}
         polygonCapColor={polygonCapColor}
@@ -759,7 +983,10 @@ const DottedGlobe = forwardRef(function DottedGlobe({
         width={viewport.w}
         height={viewport.h}
       />
+      </GlobeErrorBoundary>
       )}
+
+      {webglDead && viewport.w > 0 && viewport.h > 0 && <GlobeFallback />}
 
       {selectedUni && (
         <UniCard
